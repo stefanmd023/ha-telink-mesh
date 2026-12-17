@@ -10,3 +10,5 @@ This public MIT-licensed fork of cibkp89/awox_ble aims to support legacy Telink 
 - Reject invalid/short notification packets before parsing; test cleanup, authentication failures, connection cancellation, and vendor-byte order. Do not claim verified RGBW support until independent white behavior is physically verified; owner-approved explicit experimental RGBW opt-in is allowed for testing. Never invent device telemetry.
 - Run existing tests and add regression tests per milestone. Report commands/results and distinguish tests run from tests proposed. Physical testing is performed by the owner; do not mark a milestone complete without observed evidence.
 - Keep CHANGELOG/release notes and documentation aligned with behavior. No release, merge, or destructive operation without owner approval.
+
+- Use Marketplace (formerly HACS) terminology in current user-facing instructions. Prefer installing/updating a reviewed Git revision through Marketplace; no release tag is needed for development tests. Retain the required `hacs.json` metadata filename. Record exact revisions in test reports and rollback instructions.

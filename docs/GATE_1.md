@@ -4,7 +4,7 @@ This branch adds an explicitly selected manual-MAC diagnostic to the existing Aw
 
 ## Install for physical test
 
-Use a test HA instance if available. Back up HA and do not install upstream and fork together (same integration domain awox_ble). From the feature branch or reviewed commit, copy the complete custom_components/awox_ble folder into /config/custom_components/awox_ble, then restart HA. No versioned release has been created. A manual copy avoids assumptions about HACS branch support.
+Use a test HA instance if available. Back up HA and do not install upstream and fork together (same integration domain awox_ble). Install the reviewed Git revision through Marketplace (formerly HACS); a tagged release is not required. See the [installation instructions](../README.md#installation-and-initial-diagnostic). Manual copying remains a fallback. Restart Core if the integration has previously been imported.
 
 Close Briloner Control and disconnect nRF Connect. In Settings > Devices & services > Add integration, search Telink Mesh, select Read-only GATT diagnostic, enter the target MAC locally and submit. The normal end of the diagnostic is an abort message saying completed; no config entry or light is created. Open Settings > System > Logs and find "Read-only GATT diagnostic". Copy the backend name and GATT metadata (UUIDs, properties, handles, descriptors). Redact private identifiers in other logs. Confirm the light did not change and the proxy slot is released.
 

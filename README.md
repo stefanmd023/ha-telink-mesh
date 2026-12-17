@@ -28,7 +28,21 @@ For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](do
 
 ## Installation and initial diagnostic
 
-**Development installation:** add `https://github.com/stefanmd023/ha-telink-mesh` as a custom HACS repository (Integration), if HACS offers a development branch download. Otherwise, copy the complete `custom_components/awox_ble` directory from this repository into `/config/custom_components/awox_ble/`. Restart Home Assistant Core.
+### Marketplace (recommended)
+
+Marketplace (formerly HACS) supports installing this integration directly from a Git revision; a tagged release is not required.
+
+1. Open Marketplace and add `https://github.com/stefanmd023/ha-telink-mesh` as a custom repository, category **Integration**.
+2. Open **Telink Mesh** and install the desired revision. Use the latest reviewed revision of `main` for normal development testing, or select a specific commit for reproducible testing.
+3. Restart Home Assistant Core after installation, especially if the integration has already been loaded.
+
+### Updates and rollback
+
+Use Marketplace to check for updates and download the latest reviewed revision, even when the manifest version has not changed. Record the installed commit when reporting issues. To roll back, reinstall a known-good earlier revision through Marketplace and restart Core. Back up HA before testing changes that affect config entries.
+
+### Manual installation (fallback)
+
+Copy the complete `custom_components/awox_ble` directory from the desired revision into `/config/custom_components/awox_ble/` and restart Core.
 
 The integration appears as **Telink Mesh** (internal domain `awox_ble`). Do not install the original integration and this fork simultaneously; they currently share the same domain.
 
