@@ -1,13 +1,51 @@
-# AwoX Connect (BLE Proxy) for Home Assistant
+# Telink Mesh for Home Assistant
 
-Control AwoX / EGLO Connect lamps (Telink BLE mesh) from Home Assistant through
-**Home Assistant's own Bluetooth stack**, including **ESPHome Bluetooth proxies**.
-No AwoX cloud, no extra ESP32 hub, no MQTT.
+An experimental Home Assistant integration for **legacy Telink Bluetooth Mesh lighting**, using Home Assistant's native Bluetooth stack and connectable Bluetooth proxies.
 
-> **Experimental.** One lamp per config entry, tested only over ESPHome Bluetooth
-> proxies. See [Limitations](#limitations).
+## Why this repository exists
 
-## Why
+This project was forked from [AwoX Connect (BLE Proxy)](https://github.com/cibkp89/awox_ble) to extend its existing Telink Mesh implementation beyond AwoX and EGLO lamps, while retaining the original integration's architecture and compatibility.
+
+The initial new target is an older **Lidl LIVARNO / Briloner RGBW LED controller** associated with the Briloner Control app. It uses the proprietary legacy Telink GATT service and advertises manufacturer ID `0x0211`, rather than the AwoX identifier `0x0160`. The goal is local lighting control through Home Assistant without requiring a dedicated gateway, MQTT bridge or vendor cloud, where the Bluetooth adapter and device protocol permit it.
+
+This is not an implementation of Bluetooth SIG Mesh. Support for other legacy Telink devices may be added once their protocol and capabilities are validated.
+
+## Current development status
+
+> **Experimental — not yet a Lidl lighting integration.** The inherited AwoX functionality remains available, but Lidl/Briloner authentication, lighting commands and state feedback have not yet been validated. Echo-based Bluetooth proxy compatibility is also unverified.
+
+| Capability | Status |
+| --- | --- |
+| AwoX / EGLO lighting | Inherited from upstream; originally tested with ESPHome proxies |
+| Read-only GATT transport diagnostic | Implemented; physical validation pending |
+| Lidl / Briloner mesh authentication | Planned |
+| Lidl power, brightness and RGBW control | Planned |
+| Echo Bluetooth proxy compatibility | Pending physical testing |
+| Integration rename to `telink_mesh` | Planned; currently `awox_ble` |
+
+For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](docs/BASELINE.md), [hardware notes](docs/HARDWARE.md), [protocol notes](docs/PROTOCOL.md) and [testing plan](docs/TESTING.md).
+
+## Installation and initial diagnostic
+
+**Development installation:** add `https://github.com/stefanmd023/ha-telink-mesh` as a custom HACS repository (Integration), if HACS offers a development branch download. Otherwise, copy the complete `custom_components/awox_ble` directory from this repository into `/config/custom_components/awox_ble/`. Restart Home Assistant Core.
+
+The integration still appears as **AwoX Connect (BLE Proxy)**. Do not install the original integration and this fork simultaneously; they currently share the same domain.
+
+For Lidl/Briloner testing, select **Read-only GATT diagnostic** when adding the integration and enter the target Bluetooth MAC address. The diagnostic enumerates GATT metadata without mesh authentication or lighting commands and attempts to disconnect before reporting the result. No light entity is created. See the [Gate 1 test instructions](docs/GATE_1.md).
+
+## Automated tests
+
+The [Tests workflow](https://github.com/stefanmd023/ha-telink-mesh/actions/workflows/tests.yml) runs the offline protocol and GATT diagnostic tests on pushes and pull requests. It can also be started manually using **Actions → Tests → Run workflow** once GitHub Actions is enabled.
+
+A passing workflow is not proof of real Bluetooth or Home Assistant configuration-flow compatibility.
+
+---
+
+## Inherited AwoX / EGLO functionality
+
+The following sections document the original AwoX integration. They describe the upstream implementation and its reported hardware tests, not verified support for Lidl or every Telink Mesh device.
+
+### Why the original AwoX implementation uses HA Bluetooth
 
 [fsaris/home-assistant-awox](https://github.com/fsaris/home-assistant-awox) talks to the
 local Bluetooth adapter directly (pygatt/gatttool) and locks it for everything else.
@@ -20,7 +58,7 @@ Over an ESPHome proxy this works as long as the proxy-side subscription is kept.
 integration does exactly that, so the lamp shares the proxy with all your other
 Bluetooth devices.
 
-## How it works
+### How it works
 
 1. HA picks the proxy with the best signal and a free connection slot.
 2. Mesh login on the pair characteristic (`…1914`) and session key derivation.
@@ -34,7 +72,7 @@ Bluetooth devices.
 Step 3 uses private attributes of `bleak-esphome`. A proposal for an official option is
 open upstream; once it lands, the fallback reduces to a single call.
 
-## Requirements
+### Requirements
 
 - Home Assistant 2026.10 or newer
 - An ESPHome Bluetooth proxy with `bluetooth_proxy: active: true` within good range of
@@ -45,35 +83,27 @@ open upstream; once it lands, the fallback reduces to a single call.
   [EspHome-AwoX-BLE-mesh-hub](https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub) or
   from an existing fsaris setup.
 
-## Installation
-
-**HACS:** add `https://github.com/cibkp89/awox_ble` as a custom repository (type
-*Integration*), install **AwoX Connect (BLE Proxy)** and restart Home Assistant.
-
-**Manual:** copy `custom_components/awox_ble` to `/config/custom_components/awox_ble/`
-(`manifest.json` must be directly inside that folder) and restart Home Assistant.
-
-## Setup
+### Setup
 
 1. Switch off any other AwoX hub and close the AwoX / EGLO app. The lamp accepts only
    one BLE connection.
 2. Go to **Settings → Devices & services**. The lamp shows up under **Discovered**
    (Bluetooth manufacturer ID 352 / `0x0160`). Factory-reset devices advertising as
    `unpaired` are ignored.
-3. Enter mesh name and password. Leave **Keep connected** and **Test connection now**
+3. For manual setup, choose **Set up AwoX lamp**. Enter mesh name and password. Leave **Keep connected** and **Test connection now**
    checked. The test connection is adopted directly by the new entry.
 
 The lamp's mesh address is not in its advertisement; it is learned from the first status
 message after login and stored.
 
-## Wall switches
+### Wall switches
 
 If the lamp is switched off at the wall it becomes *unavailable*. With *Keep connected*
 the integration keeps a connection request pending, and the lamp is usable again roughly
 15 seconds after power returns. This keeps one of the proxy's connection slots busy, even
 while the lamp has no power.
 
-## Diagnostics
+### Diagnostics
 
 The light entity exposes:
 
@@ -109,7 +139,7 @@ Typical messages:
   be followed by `notifications: esphome-raw`.
 - `lamp rejected mesh name/password`: wrong credentials.
 
-## Limitations
+### Limitations
 
 - One lamp per entry. No mesh relaying to other lamps, no groups, no plugs, no effects
   (candle, color cycle).
@@ -126,10 +156,9 @@ The protocol implementation follows
 [EspHome-AwoX-BLE-mesh-hub](https://github.com/fsaris/EspHome-AwoX-BLE-mesh-hub)
 (Frans Saris). Thanks to both for years of reverse engineering.
 
-The code was written with AI assistance (Claude) and tested on a real lamp.
+The original integration was developed by [cibkp89](https://github.com/cibkp89) with AI assistance (Claude) and tested on a real lamp. This fork extends that work; its new device support is subject to separate validation.
 
-AwoX and EGLO are trademarks of their respective owners. This project is not affiliated
-with or endorsed by them.
+AwoX, EGLO, Lidl, LIVARNO and Briloner are trademarks of their respective owners. This independent project is not affiliated with or endorsed by them.
 
 ## License
 
