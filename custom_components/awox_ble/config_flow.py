@@ -7,11 +7,14 @@ import asyncio
 import logging
 from typing import Any
 
+from bleak import BleakClient
+
 import voluptuous as vol
 
 from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
+    async_ble_device_from_address,
 )
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
@@ -31,6 +34,7 @@ from .const import (
     TELINK_MANUFACTURER_ID,
 )
 from .device import AwoxAuthError, AwoxLamp, AwoxNotFound
+from .gatt_probe import ProbeCleanupError, ProbeNotFound, normalize_address, probe_gatt
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,6 +86,61 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="user", menu_options=["awox", "gatt_probe"]
+        )
+
+    async def async_step_gatt_probe(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explicit transport-only test; never create a config entry."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                address = normalize_address(user_input[CONF_ADDRESS])
+            except ValueError:
+                errors[CONF_ADDRESS] = "invalid_address"
+            else:
+                if address in self._async_current_ids(include_ignore=False):
+                    return self.async_abort(reason="already_configured")
+                try:
+                    result = await probe_gatt(
+                        address,
+                        lambda mac: async_ble_device_from_address(
+                            self.hass, mac, connectable=True
+                        ),
+                        BleakClient,
+                    )
+                except ProbeNotFound:
+                    errors["base"] = "not_found"
+                except ProbeCleanupError:
+                    _LOGGER.warning("GATT diagnostic: disconnection could not be confirmed")
+                    return self.async_abort(reason="gatt_cleanup_failed")
+                except TimeoutError:
+                    errors["base"] = "gatt_timeout"
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("GATT diagnostic failed: %s", type(err).__name__)
+                    errors["base"] = "gatt_failed"
+                else:
+                    services = result["services"]
+                    _LOGGER.warning("Read-only GATT diagnostic: %s", result)
+                    return self.async_abort(
+                        reason="gatt_probe_complete",
+                        description_placeholders={
+                            "backend": result["backend"],
+                            "services": str(len(services)),
+                            "characteristics": str(sum(len(s["characteristics"]) for s in services)),
+                        },
+                    )
+        return self.async_show_form(
+            step_id="gatt_probe",
+            data_schema=vol.Schema({vol.Required(CONF_ADDRESS): str}),
+            errors=errors,
+        )
+
+    async def async_step_awox(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         if user_input is not None:
             self._address = user_input[CONF_ADDRESS].upper()
             await self.async_set_unique_id(self._address)
@@ -105,7 +164,7 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
             for addr, info in self._discovered.items()
         }
         return self.async_show_form(
-            step_id="user",
+            step_id="awox",
             data_schema=vol.Schema({vol.Required(CONF_ADDRESS): vol.In(options)}),
         )
 

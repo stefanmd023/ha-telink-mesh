@@ -3,10 +3,10 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "AwoX-Connect-Leuchte",
-        "description": "Leuchte auswählen. Angezeigt werden nur Telink-/AwoX-Connect-Leuchten (Hersteller-ID 0x0160), die ein verbindungsfähiger Adapter oder ESPHome-Proxy sieht.",
-        "data": {
-          "address": "Leuchte"
+        "title": "Einrichtung oder Diagnose",
+        "menu_options": {
+          "awox": "AwoX-Leuchte einrichten",
+          "gatt_probe": "Nur GATT-Verbindung testen"
         }
       },
       "credentials": {
@@ -18,18 +18,37 @@
           "keep_connected": "Verbindung halten (sofortige Statusupdates, belegt 1 Proxy-Slot)",
           "test_connection": "Verbindung jetzt testen"
         }
+      },
+      "awox": {
+        "title": "AwoX-Connect-Leuchte",
+        "description": "Leuchte auswählen. Angezeigt werden nur Telink-/AwoX-Connect-Leuchten (Hersteller-ID 0x0160), die ein verbindungsfähiger Adapter oder ESPHome-Proxy sieht.",
+        "data": {
+          "address": "Leuchte"
+        }
+      },
+      "gatt_probe": {
+        "title": "GATT-Verbindung testen",
+        "description": "Bluetooth-MAC des Testgeräts eingeben. Andere Apps und Verbindungen vorher schließen. Es werden nur GATT-Metadaten ermittelt; keine Einrichtung oder Steuerung.",
+        "data": {
+          "address": "Bluetooth-MAC-Adresse"
+        }
       }
     },
     "error": {
       "not_found": "Die Leuchte ist gerade für keinen verbindungsfähigen Bluetooth-Adapter/-Proxy sichtbar.",
       "invalid_auth": "Die Leuchte hat Mesh-Name/Passwort abgelehnt.",
       "cannot_connect": "Verbindung fehlgeschlagen. Ist noch ein anderes Gerät (ESPHome-Hub, App) mit der Leuchte verbunden? Details im Log.",
-      "too_long": "Max. 16 Bytes."
+      "too_long": "Max. 16 Bytes.",
+      "invalid_address": "Ungültige Bluetooth-MAC-Adresse.",
+      "gatt_timeout": "Zeitüberschreitung beim GATT-Test.",
+      "gatt_failed": "GATT-Test fehlgeschlagen. Details im Protokoll."
     },
     "abort": {
       "already_configured": "Diese Leuchte ist bereits eingerichtet.",
       "no_devices_found": "Keine AwoX-Connect-Leuchte über Home Assistant Bluetooth gefunden.",
-      "unpaired": "Gerät im Werkszustand (\"unpaired\") – keinem Mesh zugeordnet, wird ignoriert."
+      "unpaired": "Gerät im Werkszustand (\"unpaired\") – keinem Mesh zugeordnet, wird ignoriert.",
+      "gatt_probe_complete": "GATT-Test abgeschlossen und Verbindung getrennt. Backend: {backend}; Dienste: {services}; Merkmale: {characteristics}. Details im Protokoll. Kein Gerät eingerichtet.",
+      "gatt_cleanup_failed": "Trennung konnte nicht bestätigt werden. Keine Einrichtung. Bluetooth-Verbindung prüfen, bevor der Test wiederholt wird."
     }
   }
 }
