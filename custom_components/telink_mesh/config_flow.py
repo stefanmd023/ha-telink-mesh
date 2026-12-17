@@ -1,4 +1,4 @@
-"""Config flow for awox_ble."""
+"""Config flow for Telink Mesh."""
 
 from __future__ import annotations
 
@@ -36,10 +36,14 @@ from .const import (
     BRILONER_MANUFACTURER_ID,
     CONF_PROFILE,
     PROFILE_BRILONER,
-    CONF_EXPERIMENTAL_RGBW,
+    CONF_WHITE_MODE,
     CONF_ISOLATED,
+    LEGACY_DOMAIN,
+    DEFAULT_BRILONER_MESH_NAME,
+    DEFAULT_BRILONER_MESH_PASSWORD,
 )
 from .device import AwoxAuthError, AwoxLamp, AwoxNotFound
+from .discovery import has_legacy_entry, profile_for
 from .briloner_device import BrilonerLamp
 from .briloner_session import AddressUnconfirmed, NotificationUnavailable
 from .auth_probe import (
@@ -55,7 +59,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _is_telink(info: BluetoothServiceInfoBleak) -> bool:
-    return TELINK_MANUFACTURER_ID in info.manufacturer_data
+    return profile_for(info) == "awox"
 
 
 
@@ -73,29 +77,38 @@ def _hand_over(hass, lamp: AwoxLamp) -> None:
             pending.pop(lamp.mac)
             await lamp.async_stop()
 
-    hass.async_create_background_task(_expire(), f"awox_ble pending {lamp.mac}")
+    hass.async_create_background_task(_expire(), f"telink_mesh pending {lamp.mac}")
 
 
-class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
+class TelinkMeshConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
         self._discovered: dict[str, BluetoothServiceInfoBleak] = {}
         self._address: str | None = None
 
+    def _legacy_configured(self, address: str) -> bool:
+        return has_legacy_entry(self.hass.config_entries.async_entries(LEGACY_DOMAIN), address)
+
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
     ) -> ConfigFlowResult:
-        await self.async_set_unique_id(discovery_info.address.upper())
-        self._abort_if_unique_id_configured()
+        address = discovery_info.address.upper()
         if (discovery_info.name or "").lower() == "unpaired":
-            # Factory-reset Telink device, not part of any mesh - nothing we can log into.
             return self.async_abort(reason="unpaired")
-        self._address = discovery_info.address.upper()
-        self._discovered[self._address] = discovery_info
-        self.context["title_placeholders"] = {
-            "name": f"{discovery_info.name or '?'} ({self._address})"
-        }
+        profile = profile_for(discovery_info)
+        if profile is None:
+            return self.async_abort(reason="unsupported_profile")
+        if self._legacy_configured(address):
+            return self.async_abort(reason="legacy_configured")
+        await self.async_set_unique_id(address)
+        self._abort_if_unique_id_configured()
+        self._address = address
+        self._discovered[address] = discovery_info
+        family = "Briloner / LIVARNO" if profile == PROFILE_BRILONER else "AwoX / EGLO"
+        self.context["title_placeholders"] = {"name": f"{family} ({address})"}
+        if profile == PROFILE_BRILONER:
+            return await self.async_step_briloner_credentials()
         return await self.async_step_credentials()
 
     async def async_step_user(
@@ -116,8 +129,10 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
             except ValueError:
                 errors[CONF_ADDRESS] = "invalid_address"
             else:
-                if address in self._async_current_ids(include_ignore=False):
-                    return self.async_abort(reason="already_configured")
+                if self._legacy_configured(address):
+                    return self.async_abort(reason="legacy_configured")
+                await self.async_set_unique_id(address)
+                self._abort_if_unique_id_configured()
                 try:
                     result = await probe_gatt(
                         address,
@@ -170,13 +185,15 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors[field] = "auth_credential_length"
 
             if not errors:
-                if address in self._async_current_ids(include_ignore=False):
-                    return self.async_abort(reason="already_configured")
+                if self._legacy_configured(address):
+                    return self.async_abort(reason="legacy_configured")
+                await self.async_set_unique_id(address)
+                self._abort_if_unique_id_configured()
                 # Do not authenticate an arbitrary manually selected BLE device.
                 info = async_last_service_info(self.hass, address, connectable=True)
                 if info is None:
                     errors["base"] = "not_found"
-                elif BRILONER_MANUFACTURER_ID not in info.manufacturer_data:
+                elif profile_for(info) != PROFILE_BRILONER:
                     errors["base"] = "auth_profile_mismatch"
                 else:
                     try:
@@ -235,13 +252,52 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_briloner(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Explicit experimental setup; isolate the intended controller first."""
+        """Select a connectable Briloner candidate, or enter its address."""
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
                 address = normalize_address(user_input[CONF_ADDRESS])
             except ValueError:
                 errors[CONF_ADDRESS] = "invalid_address"
+            else:
+                if self._legacy_configured(address):
+                    return self.async_abort(reason="legacy_configured")
+                info = async_last_service_info(self.hass, address, connectable=True)
+                if info is None:
+                    errors["base"] = "not_found"
+                elif profile_for(info) != PROFILE_BRILONER:
+                    errors["base"] = "auth_profile_mismatch"
+                else:
+                    await self.async_set_unique_id(address)
+                    self._abort_if_unique_id_configured()
+                    self._address = address
+                    self._discovered[address] = info
+                    return await self.async_step_briloner_credentials()
+        current = self._async_current_ids(include_ignore=False)
+        options = {
+            info.address.upper(): f"Briloner / LIVARNO ({info.address.upper()}, RSSI {info.rssi})"
+            for info in async_discovered_service_info(self.hass, connectable=True)
+            if profile_for(info) == PROFILE_BRILONER
+            and info.address.upper() not in current
+            and not self._legacy_configured(info.address)
+        }
+        field = vol.Required(CONF_ADDRESS, default=next(iter(options))) if len(options) == 1 else vol.Required(CONF_ADDRESS)
+        return self.async_show_form(
+            step_id="briloner",
+            data_schema=vol.Schema({field: vol.In(options) if options else str}),
+            errors=errors,
+        )
+
+    async def async_step_briloner_credentials(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """User-confirmed login and individual-address verification; no power writes."""
+        assert self._address is not None
+        address = self._address
+        errors: dict[str, str] = {}
+        if self._legacy_configured(address):
+            return self.async_abort(reason="legacy_configured")
+        if user_input is not None:
             for field in (CONF_MESH_NAME, CONF_MESH_PASSWORD):
                 try:
                     credential_bytes(user_input[field])
@@ -250,11 +306,10 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
             if not user_input[CONF_ISOLATED]:
                 errors[CONF_ISOLATED] = "isolation_required"
             if not errors:
-                await self.async_set_unique_id(address)
                 self._abort_if_unique_id_configured()
                 lamp = BrilonerLamp(
                     self.hass, address, user_input[CONF_MESH_NAME],
-                    user_input[CONF_MESH_PASSWORD], rgbw=user_input[CONF_EXPERIMENTAL_RGBW],
+                    user_input[CONF_MESH_PASSWORD], rgbw=user_input[CONF_WHITE_MODE],
                 )
                 try:
                     result = await lamp.async_probe()
@@ -274,29 +329,28 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                     _LOGGER.warning("Briloner setup failed: %s", type(err).__name__)
                     errors["base"] = "briloner_failed"
                 else:
-                    _LOGGER.info("Briloner setup probe: %s", result)
                     return self.async_create_entry(
-                        title="Briloner RGB + White (experimental)" if user_input[CONF_EXPERIMENTAL_RGBW] else "Briloner RGB (experimental)",
+                        title="Briloner RGB + White" if user_input[CONF_WHITE_MODE] else "Briloner RGB",
                         data={
                             CONF_ADDRESS: address,
                             CONF_MESH_NAME: user_input[CONF_MESH_NAME],
                             CONF_MESH_PASSWORD: user_input[CONF_MESH_PASSWORD],
                             CONF_MESH_ID: result["mesh_id"],
                             CONF_PROFILE: PROFILE_BRILONER,
-                            CONF_EXPERIMENTAL_RGBW: user_input[CONF_EXPERIMENTAL_RGBW],
+                            CONF_WHITE_MODE: user_input[CONF_WHITE_MODE],
                         },
                     )
         return self.async_show_form(
-            step_id="briloner",
+            step_id="briloner_credentials",
             data_schema=vol.Schema({
-                vol.Required(CONF_ADDRESS): str,
-                vol.Required(CONF_MESH_NAME): str,
-                vol.Required(CONF_MESH_PASSWORD): TextSelector(
+                vol.Required(CONF_MESH_NAME, default=DEFAULT_BRILONER_MESH_NAME): str,
+                vol.Required(CONF_MESH_PASSWORD, default=DEFAULT_BRILONER_MESH_PASSWORD): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
                 vol.Required(CONF_ISOLATED, default=False): bool,
-                vol.Required(CONF_EXPERIMENTAL_RGBW, default=False): bool,
+                vol.Required(CONF_WHITE_MODE, default=False): bool,
             }),
+            description_placeholders={"address": address},
             errors=errors,
         )
 
@@ -305,16 +359,23 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         if user_input is not None:
             self._address = user_input[CONF_ADDRESS].upper()
+            if self._legacy_configured(self._address):
+                return self.async_abort(reason="legacy_configured")
+            info = async_last_service_info(self.hass, self._address, connectable=True)
+            if info is None or not _is_telink(info):
+                return self.async_abort(reason="unsupported_profile")
+            self._discovered[self._address] = info
             await self.async_set_unique_id(self._address)
             self._abort_if_unique_id_configured()
             return await self.async_step_credentials()
 
         current = self._async_current_ids(include_ignore=False)
+        self._discovered.clear()
         for info in async_discovered_service_info(self.hass, connectable=True):
             if (
                 _is_telink(info)
                 and info.address.upper() not in current
-                and (info.name or "").lower() != "unpaired"
+                and not self._legacy_configured(info.address)
             ):
                 self._discovered[info.address.upper()] = info
 
@@ -322,7 +383,7 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="no_devices_found")
 
         options = {
-            addr: f"{info.name or '?'} ({addr}, RSSI {info.rssi}, via {info.source})"
+            addr: f"AwoX / EGLO ({addr}, RSSI {info.rssi})"
             for addr, info in self._discovered.items()
         }
         return self.async_show_form(
@@ -335,6 +396,8 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         assert self._address
+        if self._legacy_configured(self._address):
+            return self.async_abort(reason="legacy_configured")
         info = self._discovered.get(self._address)
         placeholders = {
             "address": self._address,
@@ -349,9 +412,12 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_MESH_PASSWORD: user_input[CONF_MESH_PASSWORD],
                 CONF_KEEP_CONNECTED: user_input[CONF_KEEP_CONNECTED],
             }
-            if not 1 <= len(data[CONF_MESH_PASSWORD].encode()) <= 16:
-                errors[CONF_MESH_PASSWORD] = "too_long"
-            elif user_input[CONF_TEST]:
+            for field in (CONF_MESH_NAME, CONF_MESH_PASSWORD):
+                try:
+                    credential_bytes(data[field])
+                except ValueError:
+                    errors[field] = "auth_credential_length"
+            if not errors and user_input[CONF_TEST]:
                 lamp = AwoxLamp(
                     self.hass, self._address, data[CONF_MESH_NAME], data[CONF_MESH_PASSWORD],
                     keep_connected=False,
@@ -363,17 +429,17 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                 except AwoxAuthError:
                     errors["base"] = "invalid_auth"
                 except Exception as err:  # noqa: BLE001
-                    _LOGGER.warning("Probe of %s failed: %s: %s", self._address, type(err).__name__, err)
+                    _LOGGER.warning("AwoX setup probe failed: %s", type(err).__name__)
                     errors["base"] = "cannot_connect"
                 else:
-                    _LOGGER.info("Probe of %s: %s", self._address, result)
+                    _LOGGER.info("AwoX setup probe completed; notification mode=%s", result.get("notify_mode"))
                     if result.get("mesh_id") is not None:
                         data[CONF_MESH_ID] = result["mesh_id"]
                     _hand_over(self.hass, lamp)
 
             if not errors:
                 return self.async_create_entry(
-                    title=f"AwoX {info.name if info and info.name else self._address}",
+                    title=f"AwoX / EGLO {self._address[-5:]}",
                     data=data,
                 )
 

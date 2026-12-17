@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-_path = Path(__file__).parents[1] / "custom_components/awox_ble/gatt_probe.py"
+_path = Path(__file__).parents[1] / "custom_components/telink_mesh/gatt_probe.py"
 _spec = importlib.util.spec_from_file_location("gatt_probe", _path)
 probe = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(probe)

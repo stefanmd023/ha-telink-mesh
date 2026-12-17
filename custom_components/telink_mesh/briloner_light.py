@@ -1,4 +1,4 @@
-"""Experimental Briloner light; state reflects only received reports."""
+"""Briloner light; state reflects received reports."""
 from __future__ import annotations
 
 from typing import Any
@@ -23,9 +23,9 @@ class BrilonerLight(LightEntity):
             identifiers={(DOMAIN, lamp.mac)},
             connections={(CONNECTION_BLUETOOTH, lamp.mac)},
             name=title, manufacturer="Briloner / LIVARNO",
-            model="Legacy Telink (experimental)",
+            model="Legacy Telink",
         )
-        # Keep the existing opt-in flag and entity ID; change only the advertised modes.
+        # RGB and dedicated white are mutually exclusive on the validated controller.
         self._attr_supported_color_modes = {ColorMode.RGB, ColorMode.WHITE} if lamp.rgbw else {ColorMode.RGB}
 
     async def async_added_to_hass(self) -> None:
@@ -65,7 +65,7 @@ class BrilonerLight(LightEntity):
         detail = self._lamp.detail
         return {"connected": self._lamp.connected, "via": self._lamp.via,
                 "mesh_id": self._lamp.mesh_id, "notify_mode": self._lamp.notify_mode,
-                "detail_received": detail is not None, "experimental": True,
+                "detail_received": detail is not None,
                 "refresh_pending": self._lamp.refresh_pending,
                 "reported_rgb": detail.rgbw[:3] if detail else None,
                 "reported_white": detail.white_level if detail else None,

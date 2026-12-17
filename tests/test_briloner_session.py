@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 pkg = ModuleType("_briloner_session_tests")
-pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/awox_ble")]
+pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/telink_mesh")]
 sys.modules[pkg.__name__] = pkg
 s = importlib.import_module("_briloner_session_tests.briloner_session")
 p = importlib.import_module("_briloner_session_tests.briloner")

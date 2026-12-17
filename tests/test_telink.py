@@ -1,4 +1,4 @@
-"""Protocol tests for custom_components/awox_ble/telink.py.
+"""Protocol tests for custom_components/telink_mesh/telink.py.
 
 Runs without Home Assistant: telink.py only needs `cryptography`.
 
@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-_PATH = Path(__file__).parents[1] / "custom_components" / "awox_ble" / "telink.py"
+_PATH = Path(__file__).parents[1] / "custom_components" / "telink_mesh" / "telink.py"
 _spec = importlib.util.spec_from_file_location("telink", _PATH)
 telink = importlib.util.module_from_spec(_spec)
 sys.modules["telink"] = telink  # needed by @dataclass

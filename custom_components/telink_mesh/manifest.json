@@ -1,9 +1,13 @@
 {
-  "domain": "awox_ble",
+  "domain": "telink_mesh",
   "name": "Telink Mesh",
   "bluetooth": [
     {
       "manufacturer_id": 352,
+      "connectable": true
+    },
+    {
+      "manufacturer_id": 529,
       "connectable": true
     }
   ],

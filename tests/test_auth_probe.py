@@ -11,7 +11,7 @@ import pytest
 
 # Load the pure helper modules without importing the Home Assistant component.
 pkg = ModuleType("_auth_probe_test")
-pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/awox_ble")]
+pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/telink_mesh")]
 sys.modules[pkg.__name__] = pkg
 probe = importlib.import_module("_auth_probe_test.auth_probe")
 telink = importlib.import_module("_auth_probe_test.telink")

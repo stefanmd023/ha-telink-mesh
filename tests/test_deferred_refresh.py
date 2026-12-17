@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
-path = Path(__file__).parents[1] / "custom_components" / "awox_ble" / "deferred_refresh.py"
+path = Path(__file__).parents[1] / "custom_components" / "telink_mesh" / "deferred_refresh.py"
 spec = importlib.util.spec_from_file_location("deferred_refresh", path)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
