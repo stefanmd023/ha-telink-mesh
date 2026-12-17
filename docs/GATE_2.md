@@ -17,3 +17,7 @@ Use existing MIT-licensed telink.py pair request and session key functions, one 
 No Bluetooth bonding, provisioning, OTA, status writes, notification subscription, mesh address discovery, command encoder changes, broadcast or lighting control. No entry, reconnect, or retry. Bounded disconnect attempted even on failure or cancellation. If cleanup is unconfirmed, stop and check the connection before retrying. Manufacturer company ID is not yet asserted to be the command vendor ID. Vendor-specific packet encoding and directed status are deferred to Gate 3.
 
 Offline fake-client tests exercise acceptance, padded and malformed replies, rejection, wrong profile, credential validation, timeout, cancellation and cleanup. HA UI and actual authentication require manual testing. A successful response is a Gate 2 login acceptance, not proof of end-to-end control.
+
+## Physical result
+
+Owner confirmed a successful login and disconnection via ESPHomeClient, using locally supplied Briloner-specific credentials derived from the Android application's initialization. Generic Telink defaults were rejected. Credentials are not reproduced here. No lighting commands were sent. Gate 2 login acceptance passed; encrypted command delivery remains to be verified.

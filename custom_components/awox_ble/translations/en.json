@@ -7,7 +7,8 @@
         "menu_options": {
           "awox": "Set up AwoX lamp",
           "gatt_probe": "Read-only GATT diagnostic",
-          "auth_probe": "Test Telink Mesh authentication"
+          "auth_probe": "Test Telink Mesh authentication",
+          "briloner": "Set up Briloner / LIVARNO light (experimental)"
         }
       },
       "credentials": {
@@ -42,6 +43,17 @@
           "mesh_name": "Mesh name",
           "mesh_password": "Mesh password"
         }
+      },
+      "briloner": {
+        "title": "Briloner / LIVARNO (experimental)",
+        "description": "Power off other devices on this mesh and close the vendor app. Enter the target MAC and known credentials. Enable RGBW only for physical testing. Setup requires a valid individual mesh address before creating a light.",
+        "data": {
+          "address": "Bluetooth MAC address",
+          "mesh_name": "Mesh name",
+          "mesh_password": "Mesh password",
+          "isolated_controller": "Only the intended controller is powered on",
+          "experimental_rgbw": "Enable experimental independent white channel (RGBW)"
+        }
       }
     },
     "error": {
@@ -55,7 +67,11 @@
       "auth_credential_length": "Enter 1–16 UTF-8 bytes without NUL characters.",
       "auth_profile_mismatch": "The device does not match the expected legacy Telink profile.",
       "auth_reply_invalid": "Unexpected or truncated authentication reply.",
-      "auth_failed": "Authentication diagnostic failed. See the Home Assistant log."
+      "auth_failed": "Authentication diagnostic failed. See the Home Assistant log.",
+      "isolation_required": "Isolate the intended controller first.",
+      "notification_unavailable": "No usable notification subscription.",
+      "address_unconfirmed": "Could not establish one valid individual mesh address. No lighting commands sent.",
+      "briloner_failed": "Briloner setup failed. See the Home Assistant log."
     },
     "abort": {
       "already_configured": "This lamp is already configured.",

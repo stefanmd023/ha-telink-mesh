@@ -10,15 +10,27 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN, CONF_KEEP_CONNECTED, CONF_MESH_ID, CONF_MESH_NAME, CONF_MESH_PASSWORD
 from .device import AwoxLamp
+from .briloner_device import BrilonerLamp
+from .const import CONF_PROFILE, PROFILE_BRILONER, CONF_EXPERIMENTAL_RGBW
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.LIGHT]
 
-type AwoxConfigEntry = ConfigEntry[AwoxLamp]
+type AwoxConfigEntry = ConfigEntry[AwoxLamp | BrilonerLamp]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AwoxConfigEntry) -> bool:
+    if entry.data.get(CONF_PROFILE) == PROFILE_BRILONER:
+        lamp = BrilonerLamp(
+            hass, entry.data[CONF_ADDRESS], entry.data[CONF_MESH_NAME],
+            entry.data[CONF_MESH_PASSWORD], mesh_id=entry.data[CONF_MESH_ID],
+            rgbw=entry.data.get(CONF_EXPERIMENTAL_RGBW, False),
+        )
+        entry.runtime_data = lamp
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await lamp.async_start()
+        return True
     keep = entry.data.get(CONF_KEEP_CONNECTED, True)
     pending = hass.data.get(DOMAIN, {}).get("pending", {})
     lamp = pending.pop(entry.data[CONF_ADDRESS].upper(), None)

@@ -18,6 +18,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import AwoxConfigEntry, telink
 from .const import DOMAIN
 from .device import AwoxLamp
+from .briloner_device import BrilonerLamp
+from .briloner_light import BrilonerLight
 
 MIN_KELVIN = 2702  # 370 mired  -> temperature 0x7F
 MAX_KELVIN = 6535  # 153 mired  -> temperature 0x00
@@ -41,7 +43,10 @@ def _temp_to_kelvin(temp: int) -> int:
 async def async_setup_entry(
     hass: HomeAssistant, entry: AwoxConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    async_add_entities([AwoxLight(entry.runtime_data, entry.entry_id, entry.title)])
+    if isinstance(entry.runtime_data, BrilonerLamp):
+        async_add_entities([BrilonerLight(entry.runtime_data, entry.title)])
+    else:
+        async_add_entities([AwoxLight(entry.runtime_data, entry.entry_id, entry.title)])
 
 
 class AwoxLight(LightEntity):

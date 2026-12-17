@@ -7,7 +7,8 @@
         "menu_options": {
           "awox": "AwoX-Leuchte einrichten",
           "gatt_probe": "Nur GATT-Verbindung testen",
-          "auth_probe": "Telink-Mesh-Anmeldung testen"
+          "auth_probe": "Telink-Mesh-Anmeldung testen",
+          "briloner": "Briloner / LIVARNO einrichten (experimentell)"
         }
       },
       "credentials": {
@@ -42,6 +43,17 @@
           "mesh_name": "Mesh-Name",
           "mesh_password": "Mesh-Passwort"
         }
+      },
+      "briloner": {
+        "title": "Briloner / LIVARNO (experimentell)",
+        "description": "Nur den Zielcontroller einschalten und andere Mesh-Geräte ausschalten. Bekannte Mesh-Zugangsdaten eingeben. RGBW nur zum Testen aktivieren.",
+        "data": {
+          "address": "Bluetooth-MAC-Adresse",
+          "mesh_name": "Mesh-Name",
+          "mesh_password": "Mesh-Passwort",
+          "isolated_controller": "Nur der Zielcontroller ist eingeschaltet",
+          "experimental_rgbw": "Experimentellen RGBW-Modus aktivieren"
+        }
       }
     },
     "error": {
@@ -55,7 +67,11 @@
       "auth_credential_length": "1–16 UTF-8-Bytes ohne Nullzeichen erforderlich.",
       "auth_profile_mismatch": "Das Gerät entspricht nicht dem erwarteten Telink-Profil.",
       "auth_reply_invalid": "Unerwartete oder unvollständige Anmeldeantwort.",
-      "auth_failed": "Anmeldetest fehlgeschlagen. Details im Protokoll."
+      "auth_failed": "Anmeldetest fehlgeschlagen. Details im Protokoll.",
+      "isolation_required": "Nur den Zielcontroller einschalten.",
+      "notification_unavailable": "Keine funktionierenden Benachrichtigungen.",
+      "address_unconfirmed": "Keine eindeutige Mesh-Adresse bestätigt.",
+      "briloner_failed": "Einrichtung fehlgeschlagen. Siehe Protokoll."
     },
     "abort": {
       "already_configured": "Diese Leuchte ist bereits eingerichtet.",

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Combined Gates 3–6 (experimental)
+
+- Record successful Briloner login and add a separate manual Briloner light profile, validated notifications, individual addressing, directed power and brightness/color commands, and opt-in experimental RGBW.
+- Add reconnect/unload handling and profile-specific state feedback. Hardware acceptance remains pending; retain the existing domain and AwoX defaults.
+- Update GitHub Actions to Node 24-based action versions.
+
+
 ## Unreleased — Gate 2
 
 - Add an explicit legacy Telink authentication-only diagnostic for manufacturer ID 0x0211.

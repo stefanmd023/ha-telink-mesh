@@ -18,3 +18,7 @@ See custom_components/awox_ble/telink.py and tests/test_telink.py. Legacy Telink
 AwoX status commands 0xDA, 0xDB, 0xDC and power 0xD0 are candidate references, not verified Lidl commands. Determine destination, vendor, opcode and payload for targeted operations; never reuse AwoX color temperature mapping blindly. RGBW output may mean separate RGB and white modes or simultaneous channels. Confirm through observed app behavior and physical testing before choosing HA color modes.
 
 Use redacted protocol notes, synthetic keys and independently derived test vectors. Record source URL, exact revision and licence when researching each command.
+
+## Briloner experimental profile
+
+Protocol facts independently implemented from [TelinkPP revision d238fdf](https://github.com/vpaeder/telinkpp/tree/d238fdfdbbcbe3af82b227508b103f1ae9e0a2c6) (GPL-3.0; no source code copied): vendor 0x0211 in little-endian order, 0xF0 power, 0xF1 attributes, 0xDA status query. Attributes carry brightness 0–100, R/G/B, Y/W, mode flags. RGBW testing sets Y to zero; physical mapping and simultaneous channels are not verified. Online reports 0xDC carry one-byte mesh address, brightness and power flags; detail 0xDB carries brightness and channels. We reject other vendors, invalid checksums, malformed packets and ambiguous addresses. Never send to zero, broadcast or a group. AwoX packet encoding defaults are unchanged.

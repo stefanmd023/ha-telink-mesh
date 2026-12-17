@@ -13,6 +13,6 @@ All versions below are milestone labels, not released package versions. Existing
 | 6 | Reliability and packaging | Restart, reconnect, unload, slot contention, duplicate integration handling; rename domain separately, update metadata/docs/CI; HACS validation |
 | 7 | Release | Owner approval, tagged release with known limitations and rollback instructions |
 
-One PR per gate or closely related subtask. Keep existing domain initially for minimal diffs; use a test HA instance or avoid installing upstream and fork simultaneously. Preserve AwoX profile and golden vectors. Do not merge automatically. If Echo backend fails active GATT, report exact limitation; consider an ESPHome active proxy only after evidence and owner approval.
+Owner approved combining Gates 3–6 into one experimental implementation PR to reduce HA update cycles. Physical acceptance remains sequential. Domain migration and release remain separate. Keep existing domain initially for minimal diffs; use a test HA instance or avoid installing upstream and fork simultaneously. Preserve AwoX profile and golden vectors. Do not merge automatically. If Echo backend fails active GATT, report exact limitation; consider an ESPHome active proxy only after evidence and owner approval.
 
 Never conflate factory default credentials, manufacturer ID, mesh address and command vendor ID. Do not infer completion from an advertisement or a passing offline test.

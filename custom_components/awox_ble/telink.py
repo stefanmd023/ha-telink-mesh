@@ -98,11 +98,12 @@ def _crypt(key: bytes, nonce: bytes, payload: bytes) -> bytes:
 
 
 def make_command_packet(
-    key: bytes, mac: str, dest: int, command: int, data: bytes, seq: bytes | None = None
+    key: bytes, mac: str, dest: int, command: int, data: bytes, seq: bytes | None = None,
+    *, vendor: int = 0x0160,
 ) -> bytes:
     seq = seq if seq is not None else os.urandom(3)
     nonce = _reversed_mac(mac)[:4] + b"\x01" + seq
-    payload = (struct.pack("<H", dest) + bytes([command]) + b"\x60\x01" + data).ljust(15, b"\x00")
+    payload = (struct.pack("<H", dest) + bytes([command]) + struct.pack("<H", vendor) + data).ljust(15, b"\x00")
     check = _checksum(key, nonce, payload)
     return seq + check[:2] + _crypt(key, nonce, payload)
 
