@@ -1,4 +1,4 @@
-"""Light entity for awox_ble."""
+"""AwoX/EGLO light entity for Telink Mesh."""
 
 from __future__ import annotations
 

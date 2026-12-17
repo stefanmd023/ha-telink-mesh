@@ -171,3 +171,21 @@ def parse_status(packet: bytes) -> LampStatus | None:
         blue=b,
         source=source,
     )
+
+
+def valid_awox_id(address: int | None) -> bool:
+    """An individual nonzero legacy mesh destination, not a group or broadcast."""
+    return address is not None and 1 <= address < 0x8000
+
+
+def decode_awox_status(key: bytes, mac: str, encrypted: bytes) -> LampStatus | None:
+    """Reject malformed, corrupt, foreign-vendor and non-individual status."""
+    if len(encrypted) != 20:
+        return None
+    packet, ok = decrypt_packet(key, mac, encrypted)
+    if not ok or packet[8:10] != b"\x60\x01":
+        return None
+    status = parse_status(packet)
+    if status is None or not valid_awox_id(status.mesh_id):
+        return None
+    return status

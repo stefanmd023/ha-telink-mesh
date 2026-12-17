@@ -42,6 +42,10 @@ class AwoxAuthError(AwoxError):
     """Mesh credentials rejected."""
 
 
+class AwoxAddressUnconfirmed(AwoxError):
+    """No confirmed individual address for a lighting command."""
+
+
 class AwoxLamp:
     """One AwoX/EGLO Connect (Telink mesh) lamp."""
 
@@ -65,6 +69,8 @@ class AwoxLamp:
         self._session_key: bytes | None = None
         self._lock = asyncio.Lock()
         self._stopping = False
+        self._auth_blocked = False
+        self._cleanup_failed = False
         self._reconnect_task: asyncio.Task | None = None
         self._reconnect_attempt = 0
         self._listeners: list[Callable[[], None]] = []
@@ -108,10 +114,15 @@ class AwoxLamp:
         if getattr(self, "_adv_unsub", None):
             self._adv_unsub()
             self._adv_unsub = None
-        if self._reconnect_task:
-            self._reconnect_task.cancel()
-            self._reconnect_task = None
-        await self._disconnect()
+        task, self._reconnect_task = self._reconnect_task, None
+        if task and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, AwoxError):
+                pass
+        async with self._lock:
+            await self._disconnect()
 
     @callback
     def _on_advertisement(
@@ -126,15 +137,15 @@ class AwoxLamp:
                 "" if self.connected else " - not connected",
             )
         self._last_adv_at = now
-        if not self.keep_connected or self._stopping or self.connected or self._lock.locked():
+        if not self.keep_connected or self._stopping or self._auth_blocked or self._cleanup_failed or self.connected or self._lock.locked():
             return
         if self._last_attempt_at is not None and now - self._last_attempt_at < 5:
             return
         if self._reconnect_task and not self._reconnect_task.done():
-            # A delayed retry is pending - start now instead, while the lamp is advertising.
-            self._reconnect_task.cancel()
+            # Do not cancel an in-flight connection on another advertisement.
+            return
         self._reconnect_task = self.hass.async_create_background_task(
-            self._reconnect_after(0), f"awox_ble adv-reconnect {self.mac}"
+            self._reconnect_after(0), f"telink_mesh awox adv-reconnect {self.mac}"
         )
 
     async def async_command(self, command: int, data: bytes) -> None:
@@ -142,15 +153,31 @@ class AwoxLamp:
         for attempt in (1, 2):
             try:
                 await self._ensure_connected()
-                await self._write_command(command, data)
+                async with self._lock:
+                    if self._stopping:
+                        raise AwoxError("Lamp is unloading")
+                    if command != telink.C_REQUEST_STATUS:
+                        for _ in range(10):
+                            if telink.valid_awox_id(self.mesh_id):
+                                break
+                            await asyncio.sleep(0.2)
+                    await self._write_command(command, data)
                 return
+            except AwoxAddressUnconfirmed:
+                raise
+            except AwoxAuthError:
+                self._auth_blocked = True
+                async with self._lock:
+                    await self._disconnect()
+                raise
             except (BleakError, AwoxError, asyncio.TimeoutError) as err:
                 _LOGGER.warning(
                     "%s command 0x%02X attempt %s failed: %s: %s",
                     self.tag, command, attempt, type(err).__name__, err,
                 )
-                await self._disconnect()
-                if attempt == 2:
+                async with self._lock:
+                    await self._disconnect()
+                if attempt == 2 or self._stopping or self._cleanup_failed:
                     raise
 
     async def async_request_status(self) -> None:
@@ -188,12 +215,18 @@ class AwoxLamp:
             return
         async with asyncio.timeout(CONNECT_LOCK_TIMEOUT):
             async with self._lock:
+                if self._stopping or self._cleanup_failed:
+                    raise AwoxError("Lamp is stopped or previous connection cleanup failed")
+                if self._auth_blocked:
+                    raise AwoxAuthError("Mesh credentials rejected; reload after correcting them")
                 if self.connected:
                     return
                 await self._connect(max_attempts)
 
     async def _connect(self, max_attempts: int = 3) -> None:
         self._last_attempt_at = time.monotonic()
+        if self._client is not None:
+            await self._disconnect()
         ble_device = bluetooth.async_ble_device_from_address(self.hass, self.mac, connectable=True)
         if ble_device is None:
             raise AwoxNotFound(
@@ -202,8 +235,8 @@ class AwoxLamp:
         info = bluetooth.async_last_service_info(self.hass, self.mac, connectable=True)
         self.via = info.source if info else None
         _LOGGER.debug(
-            "%s connecting via %s (rssi %s, name %r)",
-            self.tag, self.via, info.rssi if info else None, info.name if info else None,
+            "%s connecting via %s (rssi %s)",
+            self.tag, self.via, info.rssi if info else None,
         )
 
         t0 = time.monotonic()
@@ -266,8 +299,7 @@ class AwoxLamp:
             response=True,
         )
         reply = bytes(await client.read_gatt_char(pair_char))
-        _LOGGER.debug("%s pair reply: %s", self.tag, reply.hex())
-        if reply[:1] == bytes([telink.PAIR_OK]):
+        if 9 <= len(reply) <= 20 and reply[:1] == bytes([telink.PAIR_OK]):
             self._session_key = telink.make_session_key(
                 self._mesh_name, self._mesh_password, session_random, reply[1:9]
             )
@@ -275,7 +307,7 @@ class AwoxLamp:
             return
         if reply[:1] == bytes([telink.PAIR_FAILED]):
             raise AwoxAuthError("lamp rejected mesh name/password")
-        raise AwoxError(f"unexpected pair reply {reply.hex()}")
+        raise AwoxError("unexpected or truncated pair reply")
 
     async def _enable_notifications(self, client: BleakClient) -> None:
         """Telink lamps have no CCCD: notifications are enabled by writing 0x01 to the status char.
@@ -287,7 +319,7 @@ class AwoxLamp:
         self.notify_mode = "none"
 
         try:
-            await client.start_notify(status_char, self._on_notify)
+            await client.start_notify(status_char, lambda sender, data: self._on_notify(client, sender, data))
             self.notify_mode = "standard"
         except (BleakError, ValueError) as err:
             _LOGGER.debug("%s standard start_notify failed (%s), trying ESPHome raw notify", self.tag, err)
@@ -295,13 +327,13 @@ class AwoxLamp:
             api_client = getattr(backend, "_client", None)
             address_int = getattr(backend, "_address_as_int", None)
             cancels = getattr(backend, "_notify_cancels", None)
-            if api_client is not None and address_int is not None and hasattr(
+            if api_client is not None and address_int is not None and isinstance(cancels, dict) and hasattr(
                 api_client, "bluetooth_gatt_start_notify"
             ):
                 try:
                     handle = status_char.handle
                     result = await api_client.bluetooth_gatt_start_notify(
-                        address_int, handle, lambda _h, data: self._on_notify(status_char, data), 10.0
+                        address_int, handle, lambda _h, data: self._on_notify(client, status_char, data), 10.0
                     )
                     if isinstance(cancels, dict):
                         cancels[handle] = result  # let bleak-esphome clean up on disconnect
@@ -322,22 +354,40 @@ class AwoxLamp:
         client = self._client
         if not client or not self._session_key:
             raise AwoxError("not connected")
-        dest = self.mesh_id if self.mesh_id is not None else telink.BROADCAST
+        if telink.valid_awox_id(self.mesh_id):
+            dest = self.mesh_id
+        elif command == telink.C_REQUEST_STATUS and data == b"\x10":
+            # Inherited read-only discovery query; never broadcast lighting commands.
+            dest = telink.BROADCAST
+        else:
+            raise AwoxAddressUnconfirmed("Individual mesh address not confirmed")
         packet = telink.make_command_packet(self._session_key, self.mac, dest, command, data)
         _LOGGER.debug("%s -> cmd 0x%02X dest %s data %s", self.tag, command, dest, data.hex())
         await client.write_gatt_char(self._char(client, telink.COMMAND_CHAR_UUID), packet, response=True)
 
     async def _disconnect(self) -> None:
-        client, self._client = self._client, None
+        client = self._client
         self._session_key = None
-        if client:
-            try:
+        if client is None:
+            return
+        # Ignore callbacks from this client while explicitly closing it.
+        self._client = None
+        try:
+            async with asyncio.timeout(10):
                 await client.disconnect()
-            except Exception as err:  # noqa: BLE001
-                _LOGGER.debug("%s disconnect error: %s", self.tag, err)
+                if client.is_connected:
+                    raise AwoxError("BLE client still connected")
+        except BaseException:
+            self._client = client
+            self._cleanup_failed = True
+            raise AwoxError("Disconnection could not be confirmed") from None
+        else:
+            self._cleanup_failed = False
 
     @callback
-    def _on_disconnected(self, _client: BleakClient) -> None:
+    def _on_disconnected(self, client: BleakClient) -> None:
+        if client is not self._client:
+            return
         _LOGGER.info("%s disconnected", self.tag)
         self._session_key = None
         self._client = None
@@ -346,12 +396,14 @@ class AwoxLamp:
             self._schedule_reconnect()
 
     def _schedule_reconnect(self, initial: bool = False) -> None:
+        if self._stopping or self._auth_blocked or self._cleanup_failed:
+            return
         if self._reconnect_task and not self._reconnect_task.done():
             return
         delay = 0 if initial else RECONNECT_DELAYS[min(self._reconnect_attempt, len(RECONNECT_DELAYS) - 1)]
         self._reconnect_attempt += 1
         self._reconnect_task = self.hass.async_create_background_task(
-            self._reconnect_after(delay), f"awox_ble reconnect {self.mac}"
+            self._reconnect_after(delay), f"telink_mesh awox reconnect {self.mac}"
         )
 
     async def _reconnect_after(self, delay: float) -> None:
@@ -360,29 +412,28 @@ class AwoxLamp:
             return
         try:
             await self._ensure_connected(BACKGROUND_CONNECT_ATTEMPTS)
-        except AwoxAuthError as err:
-            _LOGGER.error("%s %s - not retrying", self.tag, err)
+        except AwoxAuthError:
+            self._auth_blocked = True
+            _LOGGER.error("%s mesh credentials rejected; reload required", self.tag)
         except Exception as err:  # noqa: BLE001
             # Expected while the lamp is switched off at the wall: log the first failure only.
             level = logging.INFO if self._reconnect_attempt <= 1 else logging.DEBUG
             _LOGGER.log(level, "%s reconnect failed (%s: %s)", self.tag, type(err).__name__, err)
-            self._reconnect_task = None
-            if not self._stopping:
-                self._schedule_reconnect()
+        finally:
+            if self._reconnect_task is asyncio.current_task():
+                self._reconnect_task = None
+                if not self.connected and self.keep_connected:
+                    self._schedule_reconnect()
 
     # ---------------------------------------------------------- notifications
 
-    def _on_notify(self, _sender: Any, data: bytearray) -> None:
-        if not self._session_key:
+    def _on_notify(self, client: BleakClient, _sender: Any, data: bytearray) -> None:
+        if client is not self._client or not self._session_key:
             return
-        packet, ok = telink.decrypt_packet(self._session_key, self.mac, bytes(data))
-        _LOGGER.debug("%s <- %s (checksum %s)", self.tag, packet.hex(), "ok" if ok else "MISMATCH")
-        status = telink.parse_status(packet)
+        status = telink.decode_awox_status(self._session_key, self.mac, bytes(data))
         if status is None:
             return
-        if status.mesh_id == 0:
-            return
-        if self.mesh_id is None:
+        if not telink.valid_awox_id(self.mesh_id):
             self.mesh_id = status.mesh_id
             _LOGGER.info("%s learned mesh id %s", self.tag, self.mesh_id)
         if status.mesh_id != self.mesh_id:

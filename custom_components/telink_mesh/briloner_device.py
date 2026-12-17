@@ -12,7 +12,8 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .auth_probe import AuthProfileError, AuthRejected
 from .briloner_session import AddressUnconfirmed, BrilonerSession, NotificationUnavailable
-from .const import BRILONER_MANUFACTURER_ID
+from .const import PROFILE_BRILONER
+from .discovery import profile_for
 from .deferred_refresh import DeferredRefresh
 from .gatt_probe import ProbeCleanupError, ProbeNotFound
 
@@ -79,7 +80,7 @@ class BrilonerLamp:
         device = bluetooth.async_ble_device_from_address(self.hass, self.mac, connectable=True)
         if info is None or device is None:
             raise ProbeNotFound("No connectable advertisement")
-        if BRILONER_MANUFACTURER_ID not in info.manufacturer_data:
+        if profile_for(info) != PROFILE_BRILONER:
             raise AuthProfileError("Manufacturer identifier changed")
         self.via = info.source
         self._refresh.cancel()
@@ -107,6 +108,7 @@ class BrilonerLamp:
 
     async def async_start(self) -> None:
         self._stopping = False
+        self._blocked = False
         self._schedule()
 
     def _schedule(self) -> None:
@@ -134,6 +136,8 @@ class BrilonerLamp:
                     delay = min(delay * 2, 60)
         finally:
             self._task = None
+            if not self._stopping and not self._blocked and not self.connected:
+                self._schedule()
 
     async def async_commands(self, commands: list[tuple[int, bytes]]) -> None:
         async with self._lock:
@@ -166,7 +170,8 @@ class BrilonerLamp:
             task.cancel()
             try:
                 await task
-            except asyncio.CancelledError:
+            except (asyncio.CancelledError, ProbeCleanupError):
+                # Explicitly retry cleanup below if cancellation interrupted disconnect.
                 pass
         async with self._lock:
             if self._session:
