@@ -29,7 +29,7 @@ For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](do
 
 **Development installation:** add `https://github.com/stefanmd023/ha-telink-mesh` as a custom HACS repository (Integration), if HACS offers a development branch download. Otherwise, copy the complete `custom_components/awox_ble` directory from this repository into `/config/custom_components/awox_ble/`. Restart Home Assistant Core.
 
-The integration still appears as **AwoX Connect (BLE Proxy)**. Do not install the original integration and this fork simultaneously; they currently share the same domain.
+The integration appears as **Telink Mesh** (internal domain `awox_ble`). Do not install the original integration and this fork simultaneously; they currently share the same domain.
 
 For Lidl/Briloner testing, select **Read-only GATT diagnostic** when adding the integration and enter the target Bluetooth MAC address. The diagnostic enumerates GATT metadata without mesh authentication or lighting commands and attempts to disconnect before reporting the result. No light entity is created. See the [Gate 1 test instructions](docs/GATE_1.md).
 
