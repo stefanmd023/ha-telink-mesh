@@ -46,13 +46,13 @@
       },
       "briloner": {
         "title": "Briloner / LIVARNO (experimental)",
-        "description": "Power off other devices on this mesh and close the vendor app. Enter the target MAC and known credentials. Enable RGBW only for physical testing. Setup requires a valid individual mesh address before creating a light.",
+        "description": "Power off other devices on this mesh and close the vendor app. Enter the target MAC and known credentials. Enable separate white mode for an RGBW controller. Setup requires a valid individual mesh address before creating a light.",
         "data": {
           "address": "Bluetooth MAC address",
           "mesh_name": "Mesh name",
           "mesh_password": "Mesh password",
           "isolated_controller": "Only the intended controller is powered on",
-          "experimental_rgbw": "Enable experimental independent white channel (RGBW)"
+          "experimental_rgbw": "Enable separate white mode (RGBW controller)"
         }
       }
     },

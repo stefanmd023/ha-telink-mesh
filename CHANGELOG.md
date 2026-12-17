@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Briloner white mode and status correction
+
+- Record successful physical power, RGB, dimmer, white-only and recovery tests. Mixed RGB and white was ignored by target firmware.
+- Query detailed device state using EA/EB subtype 0 and decode fields using the Android app's observed layout.
+- Expose separate RGB and fixed white modes on previously opted-in entries, using the master dimmer for white. Preserve entity ID and config entry; no migration or factory reset. Retest revised feedback and mode switching on hardware.
+
+
 ## Unreleased — Combined Gates 3–6 (experimental)
 
 - Record successful Briloner login and add a separate manual Briloner light profile, validated notifications, individual addressing, directed power and brightness/color commands, and opt-in experimental RGBW.

@@ -12,15 +12,16 @@ This is not an implementation of Bluetooth SIG Mesh. Support for other legacy Te
 
 ## Current development status
 
-> **Experimental — not yet a Lidl lighting integration.** The inherited AwoX functionality remains available, but Lidl/Briloner authentication has passed; lighting commands and state feedback are experimental and await physical validation. Active GATT transport via an Echo Show 5 proxy has been demonstrated; authentication is confirmed and notification compatibility remains unverified.
+> **Experimental.** The target Lidl/Briloner controller has passed physical tests for login, power, brightness, RGB control, dedicated white output and restart/power-cycle recovery via an Echo Show 5 proxy. Detailed colour feedback and the revised separate white mode need retesting. Simultaneous RGB and white is not supported by this profile.
 
 | Capability | Status |
 | --- | --- |
 | AwoX / EGLO lighting | Inherited from upstream; originally tested with ESPHome proxies |
 | Read-only GATT transport diagnostic | Passed on Echo Show 5 / ESPHomeClient |
 | Lidl / Briloner mesh authentication | Physical login accepted |
-| Lidl power, brightness and RGBW control | Experimental implementation; physical tests pending |
-| Echo Bluetooth proxy compatibility | GATT transport and login confirmed on Echo Show 5; notifications pending |
+| Lidl power, brightness and RGB control | Physically tested |
+| Separate white mode | Dedicated W output confirmed; revised HA mode and feedback pending |
+| Echo Bluetooth proxy compatibility | GATT, login and raw notifications confirmed on Echo Show 5 |
 | Integration rename to `telink_mesh` | Planned; currently `awox_ble` |
 
 For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](docs/BASELINE.md), [hardware notes](docs/HARDWARE.md), [protocol notes](docs/PROTOCOL.md) and [testing plan](docs/TESTING.md).
