@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .auth_probe import AuthProfileError, AuthRejected
-from .briloner_session import BrilonerSession
+from .briloner_session import AddressUnconfirmed, BrilonerSession, NotificationUnavailable
 from .const import BRILONER_MANUFACTURER_ID
 from .gatt_probe import ProbeCleanupError, ProbeNotFound
 
@@ -112,7 +112,7 @@ class BrilonerLamp:
                     async with self._lock:
                         if not self._stopping and not self.connected:
                             await self._open()
-                except (AuthRejected, AuthProfileError, ProbeCleanupError) as err:
+                except (AuthRejected, AuthProfileError, ProbeCleanupError, AddressUnconfirmed, NotificationUnavailable) as err:
                     self._blocked = True
                     _LOGGER.warning("Briloner reconnect stopped: %s", type(err).__name__)
                     return

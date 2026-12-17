@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from . import briloner, telink
 from .auth_probe import AuthProfileError, AuthRejected, AuthReplyError, credential_bytes
 from .gatt_probe import ProbeCleanupError, ProbeError, normalize_address
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class AddressUnconfirmed(ProbeError):
@@ -46,7 +50,8 @@ class BrilonerSession:
 
     @property
     def connected(self) -> bool:
-        return bool(self.client and self.client.is_connected and self._key and self.mesh_id is not None)
+        return bool(self.client and self.client.is_connected and self._key and self.mesh_id is not None
+                    and len(self._candidates) == 1 and self.mesh_id in self._candidates)
 
     def disconnected(self, client: Any) -> None:
         if client is not self.client:
@@ -67,6 +72,9 @@ class BrilonerSession:
             return
         if isinstance(report, briloner.OnlineReport):
             self._candidates[report.mesh_id] = report
+            if self.mesh_id is not None and len(self._candidates) > 1:
+                self._on_update()
+                return
             if self.mesh_id == report.mesh_id:
                 self.online = report
                 self._on_update()
@@ -112,6 +120,8 @@ class BrilonerSession:
                 await client.write_gatt_char(status, b"\x01", response=True)
                 await asyncio.sleep(self.discovery_window)
                 if not client.is_connected or self._key is None or len(self._candidates) != 1:
+                    _LOGGER.warning("Briloner address validation failed: candidates=%d; rejected_notifications=%d; notify_mode=%s",
+                                    len(self._candidates), self.rejected_packets, self.notify_mode)
                     raise AddressUnconfirmed("Expected exactly one valid online mesh address")
                 address, online = next(iter(self._candidates.items()))
                 if self.expected_id is not None and address != self.expected_id:
@@ -129,6 +139,8 @@ class BrilonerSession:
             await client.start_notify(status, lambda _sender, data: self._notify(client, data))
             self.notify_mode = "standard"
         except Exception as err:
+            if any(d.uuid.lower() == "00002902-0000-1000-8000-00805f9b34fb" for d in status.descriptors):
+                raise NotificationUnavailable("Standard notification subscription failed") from err
             # ESPHome missing-CCCD workaround, as in the inherited AwoX driver.
             # Only use the private API if cleanup registration is available.
             backend = getattr(client, "_backend", None)
@@ -154,6 +166,8 @@ class BrilonerSession:
 
     async def refresh(self) -> None:
         self._detail_event.clear()
+        self.detail = None
+        self._on_update()
         self._pending_detail = True
         try:
             await self.send(*briloner.status_query())

@@ -44,7 +44,7 @@ def decode_report(key: bytes, mac: str, encrypted: bytes) -> OnlineReport | Deta
     if packet[7] == telink.C_ONLINE_STATUS_REPORT:
         address = packet[10]
         # Only known power flags; do not infer unknown status layouts.
-        if not valid_id(address) or not packet[11] or packet[12] > 100 or packet[13] not in (0x40, 0x41):
+        if not valid_id(address) or packet[12] > 100 or packet[13] not in (0x40, 0x41):
             return None
         return OnlineReport(address, packet[13] == 0x40, packet[12])
     if packet[7] == telink.C_STATUS_REPORT:
