@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_RGB_COLOR, ATTR_RGBW_COLOR, ColorMode, LightEntity
+from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_RGB_COLOR, ATTR_WHITE, ColorMode, LightEntity
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 
 from . import briloner
@@ -25,8 +25,8 @@ class BrilonerLight(LightEntity):
             name=title, manufacturer="Briloner / LIVARNO",
             model="Legacy Telink (experimental)",
         )
-        self._attr_color_mode = ColorMode.RGBW if lamp.rgbw else ColorMode.RGB
-        self._attr_supported_color_modes = {self._attr_color_mode}
+        # Keep the existing opt-in flag and entity ID; change only the advertised modes.
+        self._attr_supported_color_modes = {ColorMode.RGB, ColorMode.WHITE} if lamp.rgbw else {ColorMode.RGB}
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._lamp.add_listener(self.async_write_ha_state))
@@ -42,24 +42,36 @@ class BrilonerLight(LightEntity):
 
     @property
     def brightness(self) -> int | None:
+        detail = self._lamp.detail
+        if self.color_mode == ColorMode.WHITE and detail is not None:
+            return max(1, detail.white_brightness) if detail.white_level else None
         report = self._lamp.online
         return round(report.brightness * 255 / 100) if report else None
 
     @property
-    def rgb_color(self) -> tuple[int, int, int] | None:
+    def color_mode(self) -> ColorMode:
         report = self._lamp.detail
-        return report.rgbw[:3] if report and not self._lamp.rgbw else None
+        if self._lamp.rgbw and report and report.white_mode:
+            return ColorMode.WHITE
+        return ColorMode.RGB
 
     @property
-    def rgbw_color(self) -> tuple[int, int, int, int] | None:
+    def rgb_color(self) -> tuple[int, int, int] | None:
         report = self._lamp.detail
-        return report.rgbw if report and self._lamp.rgbw else None
+        return report.rgbw[:3] if report and self.color_mode == ColorMode.RGB else None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
+        detail = self._lamp.detail
         return {"connected": self._lamp.connected, "via": self._lamp.via,
                 "mesh_id": self._lamp.mesh_id, "notify_mode": self._lamp.notify_mode,
-                "detail_received": self._lamp.detail is not None, "experimental": True}
+                "detail_received": detail is not None, "experimental": True,
+                "reported_rgb": detail.rgbw[:3] if detail else None,
+                "reported_white": detail.white_level if detail else None,
+                "reported_yellow": detail.yellow if detail else None,
+                "reported_brightness_pct": detail.brightness if detail else None,
+                "reported_mode": detail.mode if detail else None,
+                "reported_device_type": detail.device_type if detail else None}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         commands = []
@@ -67,12 +79,13 @@ class BrilonerLight(LightEntity):
             commands.append(briloner.power(True))
         value = kwargs.get(ATTR_BRIGHTNESS, self.brightness)
         percent = max(1, min(100, round(value * 100 / 255))) if value is not None else 100
-        if self._lamp.rgbw and ATTR_RGBW_COLOR in kwargs:
-            commands.append(briloner.color(percent, tuple(kwargs[ATTR_RGBW_COLOR])))
+        if self._lamp.rgbw and ATTR_WHITE in kwargs:
+            white_percent = max(1, min(100, round(kwargs[ATTR_WHITE] * 100 / 255)))
+            commands.append(briloner.white(white_percent))
         elif ATTR_RGB_COLOR in kwargs:
             commands.append(briloner.color(percent, (*kwargs[ATTR_RGB_COLOR], 0)))
         elif ATTR_BRIGHTNESS in kwargs:
-            commands.append(briloner.brightness(percent))
+            commands.append(briloner.white(percent) if self.color_mode == ColorMode.WHITE else briloner.brightness(percent))
         if commands:
             await self._lamp.async_commands(commands)
 

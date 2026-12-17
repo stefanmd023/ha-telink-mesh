@@ -276,7 +276,7 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                 else:
                     _LOGGER.info("Briloner setup probe: %s", result)
                     return self.async_create_entry(
-                        title="Briloner RGBW (experimental)" if user_input[CONF_EXPERIMENTAL_RGBW] else "Briloner RGB (experimental)",
+                        title="Briloner RGB + White (experimental)" if user_input[CONF_EXPERIMENTAL_RGBW] else "Briloner RGB (experimental)",
                         data={
                             CONF_ADDRESS: address,
                             CONF_MESH_NAME: user_input[CONF_MESH_NAME],

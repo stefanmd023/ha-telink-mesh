@@ -79,7 +79,7 @@ class Client:
 
     def emit_detail(self, address):
         header = bytes((1, 2, 3, address, 0))
-        payload = bytes((0xdb, 0x11, 0x02, 50, 10, 20, 30, 0, 40)) + bytes(4)
+        payload = bytes((0xeb, 0x11, 0x02, 0x40, 50, 10, 20, 30, 0, 40, 0xff)) + bytes(2)
         nonce = t._reversed_mac(MAC)[:3] + header
         self.callback(11, bytearray(header + t._checksum(self.key, nonce, payload)[:2] + t._crypt(self.key, nonce, payload)))
 
@@ -98,7 +98,7 @@ class Client:
             clear = t._crypt(self.key, nonce, data[5:])
             assert clear[:2] == b"\x07\x00"
             assert clear[3:5] == b"\x11\x02"
-            if clear[2] == 0xda:
+            if clear[2] == 0xea:
                 self.emit_detail(7)
 
 
@@ -120,7 +120,7 @@ def test_setup_and_directed_commands(raw):
             assert 11 in client._backend._notify_cancels
         assert [x[0] for x in client.writes] == [t.PAIR_CHAR_UUID, t.STATUS_CHAR_UUID, t.COMMAND_CHAR_UUID]
         await link.send(*p.power(False))
-        await link.send(*p.color(50, (1, 2, 3, 4)))
+        await link.send(*p.color(50, (1, 2, 3, 0)))
         await link.close()
         assert not link.connected and link._key is None
         client.disconnect.assert_awaited_once()
