@@ -27,3 +27,7 @@ This matches existing CI. Current tests validate pair/session vectors, command p
 - Test on/off, then brightness and RGB/white modes individually with owner present. Record expected vs actual and any differences. If state feedback unavailable, expose limitations honestly; no fake confirmation.
 - Validate restart/unload/reconnect and recovery after power-cycle, connection slot release and coexistence with other devices. Preserve existing AwoX unit test behavior.
 - Rollback: remove test integration/config entry using HA UI as appropriate, restore previous files/backup, restart HA and verify existing integrations. Never reset controller as a rollback step.
+
+## Marketplace revision testing
+
+Install or update to the reviewed Git revision using Marketplace (formerly HACS). A release tag or manifest version bump is not required for revision-based testing. Record the exact commit installed alongside the test results. Use the known-good previous revision for rollback, subject to config-entry compatibility, then restart Core. See [installation and rollback instructions](../README.md#installation-and-initial-diagnostic).

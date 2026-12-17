@@ -4,7 +4,7 @@ Gate 1 active transport passed on the owner's Echo Show 5 proxy (backend ESPHome
 
 ## Local physical test
 
-1. Install the reviewed revision of this integration. Restart Home Assistant Core if the existing Python config flow has already been imported; refresh the UI if menu text is stale.
+1. Install the reviewed Git revision through Marketplace (see [installation instructions](../README.md#installation-and-initial-diagnostic)). Restart Home Assistant Core if the existing Python config flow has already been imported; refresh the UI if menu text is stale.
 2. Close Briloner Control and nRF Connect. In Settings > Devices & services > Add integration > Telink Mesh, select **Test Telink Mesh authentication**.
 3. Enter the controller's actual MAC locally and known mesh credentials. TelinkPP documents factory candidates `telink_mesh1` / `123`, not verified on this controller. Test only if appropriate; do not reset or repeatedly guess if rejected.
 4. Submit once. Success shows "Mesh authentication accepted and disconnected" and backend. The diagnostic does not create an integration entry or change lights. A rejection or unexpected response is a stop point; report only the displayed error and redacted diagnostic message.
