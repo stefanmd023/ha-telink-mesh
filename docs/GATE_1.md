@@ -1,5 +1,7 @@
 # Gate 1 — GATT transport diagnostic (experimental)
 
+> Historical milestone instructions for the original `awox_ble` development domain. For current setup, use the [README](../README.md); existing installations must follow [migration](MIGRATION.md).
+
 This branch adds an explicitly selected manual-MAC diagnostic to the existing AwoX integration. It does not change automatic discovery (0x0160), the AwoX configuration steps after menu selection, packet encoding, authentication or lighting control. Lidl is not yet a supported light.
 
 ## Install for physical test

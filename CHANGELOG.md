@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Pre-release finalization
+
+- Rename the single installable domain to `telink_mesh`; provide a documented clean migration and duplicate legacy-entry guard. No automatic registry rewrites or release tag.
+- Discover both vendor profiles, add Briloner candidate selection and editable public application defaults, keep separate white mode optional. Remove experimental user-facing labels for the validated profile.
+- Harden AwoX packet validation, directed lighting destinations, pairing replies, stale callbacks and connection cleanup; retain golden vectors and profile defaults. Harden Briloner disconnect handling and pending refresh invalidation.
+- Record physical RGB, white, native UI and settled state tests; document current capabilities, limitations, Marketplace installation and final validation checklist.
+
+
 ## Unreleased — Briloner transition-aware feedback
 
 - Physical tests confirm correct final white and RGB detail decoding; immediate reads during device-side fades report intermediate channel values.

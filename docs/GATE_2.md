@@ -1,5 +1,7 @@
 # Gate 2 — authentication-only diagnostic
 
+> Historical milestone instructions for the original `awox_ble` development domain. For current setup, use the [README](../README.md); existing installations must follow [migration](MIGRATION.md).
+
 Gate 1 active transport passed on the owner's Echo Show 5 proxy (backend ESPHomeClient). The new manual diagnostic is limited to devices advertising manufacturer ID 0x0211 and the expected legacy Telink service/pairing characteristic. This is not automatic Lidl discovery or light configuration.
 
 ## Local physical test

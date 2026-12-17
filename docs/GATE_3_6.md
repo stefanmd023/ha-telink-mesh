@@ -1,5 +1,7 @@
 # Combined experimental build — Gates 3–6
 
+> Historical milestone instructions for the original `awox_ble` development domain. For current setup, use the [README](../README.md); existing installations must follow [migration](MIGRATION.md).
+
 Owner approved implementing address discovery, power, brightness/color and lifecycle in one build. Physical acceptance is still sequential. Gate 2 authentication passed.
 
 ## Setup
@@ -28,3 +30,7 @@ Reconnection uses bounded individual attempts with backoff; auth/profile/cleanup
 ## Physical results and white-mode correction
 
 Owner verified setup, power state, power on/off, brightness 10/50/100%, RGB primaries, controller power-cycle and HA restart recovery on the target using the Echo Show 5 proxy (esphome-raw). White-only commands illuminate the dedicated warm white channel. Simultaneous red and white was ignored; old white feedback values did not correspond to actual commands. The APK's detailed state parser uses EA/EB, not the older DA/DB hypothesis. The revised profile advertises RGB plus separate white mode on existing entries with the opt-in flag; no reconfiguration required. No claim of mixed RGB+W support. Retest white brightness, colour state, mode switching and brightness in both modes. Keep the existing entity ID and integration domain.
+
+## Final hardware outcome
+
+Native HA RGB/white controls and W button work. White and RGB detail reports settle correctly after the two-second coalesced read. The tested controller does not mix RGB and white simultaneously. Final domain migration and packaging are documented separately; physical results apply to the previous-domain build.

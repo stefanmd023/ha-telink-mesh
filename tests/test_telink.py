@@ -133,3 +133,26 @@ def test_parse_status_report() -> None:
 )
 def test_parse_ignores_other_packets(packet: bytes) -> None:
     assert telink.parse_status(packet) is None
+
+
+def test_validated_awox_status():
+    encrypted = bytes.fromhex("48154400004ee44a254fac3eefb7630b032fef76")
+    status = telink.decode_awox_status(SESSION_KEY, MAC, encrypted)
+    assert status is not None and status.mesh_id == MESH_ID
+    corrupt = bytearray(encrypted)
+    corrupt[10] ^= 0xff
+    assert telink.decode_awox_status(SESSION_KEY, MAC, bytes(corrupt)) is None
+    assert telink.decode_awox_status(SESSION_KEY, MAC, encrypted[:-1]) is None
+
+
+@pytest.mark.parametrize("address", [None, 0, -1, 0x8000, 0xffff])
+def test_invalid_awox_destination(address):
+    assert not telink.valid_awox_id(address)
+
+
+def test_awox_foreign_vendor():
+    header = bytes.fromhex("4815440000")
+    payload = bytes.fromhex("dc11026c1d014c323bf2fff946")
+    nonce = telink._reversed_mac(MAC)[:3] + header
+    encrypted = header + telink._checksum(SESSION_KEY, nonce, payload)[:2] + telink._crypt(SESSION_KEY, nonce, payload)
+    assert telink.decode_awox_status(SESSION_KEY, MAC, encrypted) is None
