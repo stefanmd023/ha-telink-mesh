@@ -1,0 +1,24 @@
+# First target — Lidl / Briloner RGBW
+
+Evidence provided by owner via controller label and Android nRF Connect screenshots during December 2026. Physical testing not yet performed through HA.
+
+| Item | Observed/reported |
+| --- | --- |
+| Retail brand | Lidl, LIVARNO (owner identification) |
+| Original app | Briloner Control (owner recollection; not independently verified) |
+| Controller label | DC 12–24 V, max input 2 A, four outputs 4 x 1 A; RGBW |
+| Advertisement name | BleMesh |
+| Manufacturer data company ID | 529 / 0x0211 |
+| Advertised service UUID | None shown |
+| GATT proprietary service | 00010203-0405-0607-0809-0a0b0c0d1910 |
+| Device Information manufacturer | telink_mesh1 |
+| Firmware | V1.K |
+| Model string | model id 123 |
+| Hardware revision | Empty |
+| Android connection | Successful; no initial bonding required |
+
+Four proprietary characteristics were observed but individual UUIDs were truncated; expected 1911–1914 from the known service family, verify through GATT enumeration. Standard notification CCCD absence is suspected, not verified per characteristic. Manufacturer string is not proof of mesh name. Exact IAN/model and current credentials are unknown.
+
+Actual MAC and original screenshots intentionally omitted because the fork is public. Use the actual MAC locally only. Synthetic address for tests: A4:C1:38:00:11:22 (existing baseline fixture).
+
+Owner environment: HA native Bluetooth with Echo-based proxies; no new gateway planned. Active GATT support and backend identity must be demonstrated. Close Android BLE app and disconnect nRF Connect before testing; leave controller provisioned.
