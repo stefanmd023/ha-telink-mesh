@@ -66,6 +66,7 @@ class BrilonerLight(LightEntity):
         return {"connected": self._lamp.connected, "via": self._lamp.via,
                 "mesh_id": self._lamp.mesh_id, "notify_mode": self._lamp.notify_mode,
                 "detail_received": detail is not None, "experimental": True,
+                "refresh_pending": self._lamp.refresh_pending,
                 "reported_rgb": detail.rgbw[:3] if detail else None,
                 "reported_white": detail.white_level if detail else None,
                 "reported_yellow": detail.yellow if detail else None,

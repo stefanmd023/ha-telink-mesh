@@ -166,8 +166,8 @@ class BrilonerSession:
 
     async def refresh(self) -> None:
         self._detail_event.clear()
-        self.detail = None
-        self._on_update()
+        # Retain the last received detail while waiting, avoiding a spurious RGB
+        # mode during the read. Clear it if the read cannot confirm fresh state.
         self._pending_detail = True
         try:
             await self.send(*briloner.status_query())
@@ -176,7 +176,12 @@ class BrilonerSession:
                     await self._detail_event.wait()
             except TimeoutError:
                 # A missing detail report is not a fabricated state update.
-                pass
+                self.detail = None
+                self._on_update()
+        except Exception:
+            self.detail = None
+            self._on_update()
+            raise
         finally:
             self._pending_detail = False
 
