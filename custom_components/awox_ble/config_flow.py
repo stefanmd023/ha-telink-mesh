@@ -34,8 +34,14 @@ from .const import (
     DOMAIN,
     TELINK_MANUFACTURER_ID,
     BRILONER_MANUFACTURER_ID,
+    CONF_PROFILE,
+    PROFILE_BRILONER,
+    CONF_EXPERIMENTAL_RGBW,
+    CONF_ISOLATED,
 )
 from .device import AwoxAuthError, AwoxLamp, AwoxNotFound
+from .briloner_device import BrilonerLamp
+from .briloner_session import AddressUnconfirmed, NotificationUnavailable
 from .auth_probe import (
     AuthProfileError,
     AuthRejected,
@@ -96,7 +102,7 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="user", menu_options=["awox", "gatt_probe", "auth_probe"]
+            step_id="user", menu_options=["awox", "briloner", "gatt_probe", "auth_probe"]
         )
 
     async def async_step_gatt_probe(
@@ -223,6 +229,74 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
                     ),
                 }
             ),
+            errors=errors,
+        )
+
+    async def async_step_briloner(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explicit experimental setup; isolate the intended controller first."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                address = normalize_address(user_input[CONF_ADDRESS])
+            except ValueError:
+                errors[CONF_ADDRESS] = "invalid_address"
+            for field in (CONF_MESH_NAME, CONF_MESH_PASSWORD):
+                try:
+                    credential_bytes(user_input[field])
+                except ValueError:
+                    errors[field] = "auth_credential_length"
+            if not user_input[CONF_ISOLATED]:
+                errors[CONF_ISOLATED] = "isolation_required"
+            if not errors:
+                await self.async_set_unique_id(address)
+                self._abort_if_unique_id_configured()
+                lamp = BrilonerLamp(
+                    self.hass, address, user_input[CONF_MESH_NAME],
+                    user_input[CONF_MESH_PASSWORD], rgbw=user_input[CONF_EXPERIMENTAL_RGBW],
+                )
+                try:
+                    result = await lamp.async_probe()
+                except AuthRejected:
+                    errors["base"] = "invalid_auth"
+                except AuthProfileError:
+                    errors["base"] = "auth_profile_mismatch"
+                except ProbeNotFound:
+                    errors["base"] = "not_found"
+                except NotificationUnavailable:
+                    errors["base"] = "notification_unavailable"
+                except AddressUnconfirmed:
+                    errors["base"] = "address_unconfirmed"
+                except ProbeCleanupError:
+                    return self.async_abort(reason="gatt_cleanup_failed")
+                except Exception as err:
+                    _LOGGER.warning("Briloner setup failed: %s", type(err).__name__)
+                    errors["base"] = "briloner_failed"
+                else:
+                    _LOGGER.info("Briloner setup probe: %s", result)
+                    return self.async_create_entry(
+                        title="Briloner RGBW (experimental)" if user_input[CONF_EXPERIMENTAL_RGBW] else "Briloner RGB (experimental)",
+                        data={
+                            CONF_ADDRESS: address,
+                            CONF_MESH_NAME: user_input[CONF_MESH_NAME],
+                            CONF_MESH_PASSWORD: user_input[CONF_MESH_PASSWORD],
+                            CONF_MESH_ID: result["mesh_id"],
+                            CONF_PROFILE: PROFILE_BRILONER,
+                            CONF_EXPERIMENTAL_RGBW: user_input[CONF_EXPERIMENTAL_RGBW],
+                        },
+                    )
+        return self.async_show_form(
+            step_id="briloner",
+            data_schema=vol.Schema({
+                vol.Required(CONF_ADDRESS): str,
+                vol.Required(CONF_MESH_NAME): str,
+                vol.Required(CONF_MESH_PASSWORD): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Required(CONF_ISOLATED, default=False): bool,
+                vol.Required(CONF_EXPERIMENTAL_RGBW, default=False): bool,
+            }),
             errors=errors,
         )
 
