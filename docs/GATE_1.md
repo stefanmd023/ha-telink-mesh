@@ -19,3 +19,18 @@ The diagnostic uses HA's connectable BLEDevice lookup and a single BleakClient c
 - No authentication/control until separate Gate 2 PR.
 
 Offline tests do not verify HA config flow integration or BLE backend compatibility. The owner performs hardware acceptance. If active GATT is unavailable or connection fails, retain logs and stop rather than introducing a new gateway automatically.
+
+## Physical result — 2026-12-17
+
+Owner reports successful execution through an Echo Show 5 Bluetooth proxy without an explicit Core restart before the test. The diagnostic returned backend ESPHomeClient, 3 services, 10 characteristics and confirmed disconnection. The actual physical proxy identity is owner-reported; the backend class is recorded by the diagnostic.
+
+Legacy Telink service 1910 exposes:
+
+| Characteristic | Handle | Properties | Descriptor |
+| --- | --- | --- | --- |
+| 1911 | 11 | notify, read, write | 2901 only |
+| 1912 | 13 | read, write, write-without-response | 2901 only |
+| 1913 | 15 | read, write-without-response | 2901 only |
+| 1914 | 17 | read, write | 2901 only |
+
+The standard notification CCCD (2902) is absent on 1911. Active GATT transport and enumeration are demonstrated; login, notification subscription, command delivery and AwoX setup regression on physical hardware remain unverified. Gate 1 target transport test passed. The reported absence of a Core restart does not establish that already imported Python modules are reloaded automatically.

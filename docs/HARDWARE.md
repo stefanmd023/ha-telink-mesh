@@ -22,3 +22,5 @@ Four proprietary characteristics were observed but individual UUIDs were truncat
 Actual MAC and original screenshots intentionally omitted because the fork is public. Use the actual MAC locally only. Synthetic address for tests: A4:C1:38:00:11:22 (existing baseline fixture).
 
 Owner environment: HA native Bluetooth with Echo-based proxies; no new gateway planned. Active GATT support and backend identity must be demonstrated. Close Android BLE app and disconnect nRF Connect before testing; leave controller provisioned.
+
+2026-12-17 follow-up: owner reports active GATT transport via Echo Show 5 proxy. HA returned ESPHomeClient, 3 services, 10 characteristics and confirmed disconnection. Full 1911–1914 characteristic identities and absence of 2902 on 1911 confirmed by HA; see [Gate 1 results](GATE_1.md). No credentials or lighting commands tested yet.

@@ -6,7 +6,8 @@
         "title": "Setup or diagnostics",
         "menu_options": {
           "awox": "Set up AwoX lamp",
-          "gatt_probe": "Read-only GATT diagnostic"
+          "gatt_probe": "Read-only GATT diagnostic",
+          "auth_probe": "Test Telink Mesh authentication"
         }
       },
       "credentials": {
@@ -32,6 +33,15 @@
         "data": {
           "address": "Bluetooth MAC address"
         }
+      },
+      "auth_probe": {
+        "title": "Test Telink Mesh authentication",
+        "description": "For a device advertising manufacturer ID 0x0211. Enter its Bluetooth MAC address and known mesh credentials. Disconnect other apps first. One login attempt only; no lighting commands or device setup.",
+        "data": {
+          "address": "Bluetooth MAC address",
+          "mesh_name": "Mesh name",
+          "mesh_password": "Mesh password"
+        }
       }
     },
     "error": {
@@ -41,14 +51,19 @@
       "too_long": "Max. 16 bytes.",
       "invalid_address": "Enter a valid colon-separated Bluetooth MAC address.",
       "gatt_timeout": "GATT diagnostic timed out.",
-      "gatt_failed": "GATT diagnostic failed. See the Home Assistant log."
+      "gatt_failed": "GATT diagnostic failed. See the Home Assistant log.",
+      "auth_credential_length": "Enter 1–16 UTF-8 bytes without NUL characters.",
+      "auth_profile_mismatch": "The device does not match the expected legacy Telink profile.",
+      "auth_reply_invalid": "Unexpected or truncated authentication reply.",
+      "auth_failed": "Authentication diagnostic failed. See the Home Assistant log."
     },
     "abort": {
       "already_configured": "This lamp is already configured.",
       "no_devices_found": "No AwoX Connect lamp found via Home Assistant Bluetooth.",
       "unpaired": "Factory-reset device (\"unpaired\") - not part of a mesh, ignored.",
       "gatt_probe_complete": "GATT diagnostic completed and disconnected. Backend: {backend}; services: {services}; characteristics: {characteristics}. Full metadata is in the Home Assistant log. No device was configured.",
-      "gatt_cleanup_failed": "Disconnection could not be confirmed. No device was configured. Check the Bluetooth connection before retrying."
+      "gatt_cleanup_failed": "Disconnection could not be confirmed. No device was configured. Check the Bluetooth connection before retrying.",
+      "auth_probe_complete": "Mesh authentication accepted and disconnected. Backend: {backend}. No light was configured or controlled."
     }
   }
 }

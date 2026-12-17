@@ -12,15 +12,15 @@ This is not an implementation of Bluetooth SIG Mesh. Support for other legacy Te
 
 ## Current development status
 
-> **Experimental — not yet a Lidl lighting integration.** The inherited AwoX functionality remains available, but Lidl/Briloner authentication, lighting commands and state feedback have not yet been validated. Echo-based Bluetooth proxy compatibility is also unverified.
+> **Experimental — not yet a Lidl lighting integration.** The inherited AwoX functionality remains available, but Lidl/Briloner authentication, lighting commands and state feedback have not yet been validated. Active GATT transport via an Echo Show 5 proxy has been demonstrated; authentication and notification compatibility remain unverified.
 
 | Capability | Status |
 | --- | --- |
 | AwoX / EGLO lighting | Inherited from upstream; originally tested with ESPHome proxies |
-| Read-only GATT transport diagnostic | Implemented; physical validation pending |
-| Lidl / Briloner mesh authentication | Planned |
+| Read-only GATT transport diagnostic | Passed on Echo Show 5 / ESPHomeClient |
+| Lidl / Briloner mesh authentication | Diagnostic implemented; physical test pending |
 | Lidl power, brightness and RGBW control | Planned |
-| Echo Bluetooth proxy compatibility | Pending physical testing |
+| Echo Bluetooth proxy compatibility | Active GATT transport confirmed on Echo Show 5; authentication and notifications pending |
 | Integration rename to `telink_mesh` | Planned; currently `awox_ble` |
 
 For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](docs/BASELINE.md), [hardware notes](docs/HARDWARE.md), [protocol notes](docs/PROTOCOL.md) and [testing plan](docs/TESTING.md).
@@ -31,7 +31,7 @@ For development details, see the [roadmap](docs/ROADMAP.md), [baseline audit](do
 
 The integration appears as **Telink Mesh** (internal domain `awox_ble`). Do not install the original integration and this fork simultaneously; they currently share the same domain.
 
-For Lidl/Briloner testing, select **Read-only GATT diagnostic** when adding the integration and enter the target Bluetooth MAC address. The diagnostic enumerates GATT metadata without mesh authentication or lighting commands and attempts to disconnect before reporting the result. No light entity is created. See the [Gate 1 test instructions](docs/GATE_1.md).
+For Lidl/Briloner testing, select **Read-only GATT diagnostic** when adding the integration and enter the target Bluetooth MAC address. The diagnostic enumerates GATT metadata without mesh authentication or lighting commands and attempts to disconnect before reporting the result. No light entity is created. See the [Gate 1 test instructions and results](docs/GATE_1.md). For an explicit login-only test, select **Test Telink Mesh authentication** and follow [Gate 2](docs/GATE_2.md). Lidl lighting control remains disabled.
 
 ## Automated tests
 

@@ -15,6 +15,7 @@ from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
     async_ble_device_from_address,
+    async_last_service_info,
 )
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
@@ -32,8 +33,16 @@ from .const import (
     CONF_TEST,
     DOMAIN,
     TELINK_MANUFACTURER_ID,
+    BRILONER_MANUFACTURER_ID,
 )
 from .device import AwoxAuthError, AwoxLamp, AwoxNotFound
+from .auth_probe import (
+    AuthProfileError,
+    AuthRejected,
+    AuthReplyError,
+    credential_bytes,
+    probe_authentication,
+)
 from .gatt_probe import ProbeCleanupError, ProbeNotFound, normalize_address, probe_gatt
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,7 +96,7 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="user", menu_options=["awox", "gatt_probe"]
+            step_id="user", menu_options=["awox", "gatt_probe", "auth_probe"]
         )
 
     async def async_step_gatt_probe(
@@ -135,6 +144,85 @@ class AwoxBleConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="gatt_probe",
             data_schema=vol.Schema({vol.Required(CONF_ADDRESS): str}),
+            errors=errors,
+        )
+
+    async def async_step_auth_probe(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """One explicitly requested legacy mesh login, without device setup."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                address = normalize_address(user_input[CONF_ADDRESS])
+            except ValueError:
+                errors[CONF_ADDRESS] = "invalid_address"
+            for field in (CONF_MESH_NAME, CONF_MESH_PASSWORD):
+                try:
+                    credential_bytes(user_input[field])
+                except ValueError:
+                    errors[field] = "auth_credential_length"
+
+            if not errors:
+                if address in self._async_current_ids(include_ignore=False):
+                    return self.async_abort(reason="already_configured")
+                # Do not authenticate an arbitrary manually selected BLE device.
+                info = async_last_service_info(self.hass, address, connectable=True)
+                if info is None:
+                    errors["base"] = "not_found"
+                elif BRILONER_MANUFACTURER_ID not in info.manufacturer_data:
+                    errors["base"] = "auth_profile_mismatch"
+                else:
+                    try:
+                        result = await probe_authentication(
+                            address,
+                            user_input[CONF_MESH_NAME],
+                            user_input[CONF_MESH_PASSWORD],
+                            lambda mac: async_ble_device_from_address(
+                                self.hass, mac, connectable=True
+                            ),
+                            BleakClient,
+                        )
+                    except ProbeNotFound:
+                        errors["base"] = "not_found"
+                    except ProbeCleanupError:
+                        _LOGGER.warning("Mesh authentication diagnostic: disconnection unconfirmed")
+                        return self.async_abort(reason="gatt_cleanup_failed")
+                    except AuthProfileError:
+                        errors["base"] = "auth_profile_mismatch"
+                    except AuthRejected:
+                        _LOGGER.info("Mesh authentication diagnostic: credentials rejected")
+                        errors["base"] = "invalid_auth"
+                    except AuthReplyError:
+                        _LOGGER.warning("Mesh authentication diagnostic: unexpected or truncated reply")
+                        errors["base"] = "auth_reply_invalid"
+                    except TimeoutError:
+                        errors["base"] = "gatt_timeout"
+                    except Exception as err:  # noqa: BLE001
+                        # Do not log exceptions or packet data: they may contain secrets.
+                        _LOGGER.warning("Mesh authentication diagnostic failed: %s", type(err).__name__)
+                        errors["base"] = "auth_failed"
+                    else:
+                        _LOGGER.warning(
+                            "Mesh authentication diagnostic: accepted; backend=%s; disconnected",
+                            result["backend"],
+                        )
+                        return self.async_abort(
+                            reason="auth_probe_complete",
+                            description_placeholders={"backend": result["backend"]},
+                        )
+
+        return self.async_show_form(
+            step_id="auth_probe",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_ADDRESS): str,
+                    vol.Required(CONF_MESH_NAME): str,
+                    vol.Required(CONF_MESH_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
             errors=errors,
         )
 

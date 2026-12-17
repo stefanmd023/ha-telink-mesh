@@ -9,3 +9,6 @@ CONF_KEEP_CONNECTED = "keep_connected"
 CONF_TEST = "test_connection"
 
 TELINK_MANUFACTURER_ID = 0x0160  # 352
+
+# Advertised manufacturer identifier; not proof of command vendor or mesh address.
+BRILONER_MANUFACTURER_ID = 0x0211  # 529
