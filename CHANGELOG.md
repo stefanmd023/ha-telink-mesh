@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Briloner transition-aware feedback
+
+- Physical tests confirm correct final white and RGB detail decoding; immediate reads during device-side fades report intermediate channel values.
+- Debounce a single directed detail read two seconds after the final lighting write. Keep online status notifications active, retain last reported colour until fresh detail arrives, expose `refresh_pending`, and invalidate queued reads on disconnect/unload or new commands. No periodic polling or automatic lighting-command resend. The initial settling interval needs hardware confirmation.
+
+
 ## Unreleased — Briloner white mode and status correction
 
 - Record successful physical power, RGB, dimmer, white-only and recovery tests. Mixed RGB and white was ignored by target firmware.

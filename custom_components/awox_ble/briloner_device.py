@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .auth_probe import AuthProfileError, AuthRejected
 from .briloner_session import AddressUnconfirmed, BrilonerSession, NotificationUnavailable
 from .const import BRILONER_MANUFACTURER_ID
+from .deferred_refresh import DeferredRefresh
 from .gatt_probe import ProbeCleanupError, ProbeNotFound
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +35,11 @@ class BrilonerLamp:
         self._stopping = True
         self._blocked = False
         self._listeners: list[Callable[[], None]] = []
+        self._refresh = DeferredRefresh(
+            self._lock,
+            lambda coro: self.hass.async_create_background_task(coro, "telink_mesh settled status"),
+            self._update,
+        )
 
     @property
     def connected(self) -> bool:
@@ -51,6 +57,10 @@ class BrilonerLamp:
     def notify_mode(self) -> str:
         return self._session.notify_mode if self._session else "none"
 
+    @property
+    def refresh_pending(self) -> bool:
+        return self._refresh.pending
+
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(listener)
         return lambda: self._listeners.remove(listener)
@@ -60,6 +70,7 @@ class BrilonerLamp:
             listener()
 
     def _disconnected(self) -> None:
+        self._refresh.cancel()
         self._update()
         self._schedule()
 
@@ -71,6 +82,7 @@ class BrilonerLamp:
         if BRILONER_MANUFACTURER_ID not in info.manufacturer_data:
             raise AuthProfileError("Manufacturer identifier changed")
         self.via = info.source
+        self._refresh.cancel()
         if self._session is not None:
             await self._session.close()
         session = BrilonerSession(
@@ -128,16 +140,27 @@ class BrilonerLamp:
             session = self._session
             if self._stopping or session is None or not session.connected:
                 raise HomeAssistantError("No verified Briloner session")
+            if not commands:
+                return
+            self._refresh.cancel()
             try:
                 for command, data in commands:
                     await session.send(command, data)
-                await session.refresh()
             except Exception as err:
                 # Do not automatically resend a lighting command after an uncertain write.
-                raise HomeAssistantError(f"Briloner command or status request failed: {type(err).__name__}") from err
+                raise HomeAssistantError(f"Briloner command failed: {type(err).__name__}") from err
+            finally:
+                # Even a partially completed batch may have changed the lamp. Read
+                # its settled state once, without resending the lighting command.
+                if not self._stopping and session.connected and self._session is session:
+                    self._refresh.schedule(
+                        session.refresh,
+                        lambda: not self._stopping and self._session is session and session.connected,
+                    )
 
     async def async_stop(self) -> None:
         self._stopping = True
+        self._refresh.cancel()
         task, self._task = self._task, None
         if task is not None and not task.done():
             task.cancel()
