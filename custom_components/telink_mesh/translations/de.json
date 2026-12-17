@@ -8,7 +8,7 @@
           "awox": "AwoX-Leuchte einrichten",
           "gatt_probe": "Nur GATT-Verbindung testen",
           "auth_probe": "Telink-Mesh-Anmeldung testen",
-          "briloner": "Briloner / LIVARNO einrichten (experimentell)"
+          "briloner": "Briloner / LIVARNO einrichten"
         }
       },
       "credentials": {
@@ -45,14 +45,20 @@
         }
       },
       "briloner": {
-        "title": "Briloner / LIVARNO (experimentell)",
-        "description": "Nur den Zielcontroller einschalten und andere Mesh-Geräte ausschalten. Bekannte Mesh-Zugangsdaten eingeben. Weißmodus bei einem RGBW-Controller aktivieren.",
+        "title": "Briloner / LIVARNO",
+        "description": "Wähle den Controller oder gib seine Bluetooth-MAC-Adresse ein.",
         "data": {
-          "address": "Bluetooth-MAC-Adresse",
+          "address": "Controller / Bluetooth-MAC-Adresse"
+        }
+      },
+      "briloner_credentials": {
+        "title": "Briloner Mesh-Zugangsdaten",
+        "description": "Controller {address}. Andere Geräte im selben Mesh ausschalten und die Hersteller-App schließen. Die vorgeschlagenen Zugangsdaten sind App-Standardwerte und können geändert worden sein. Weißmodus nur für einen RGBW-Controller aktivieren.",
+        "data": {
           "mesh_name": "Mesh-Name",
           "mesh_password": "Mesh-Passwort",
-          "isolated_controller": "Nur der Zielcontroller ist eingeschaltet",
-          "experimental_rgbw": "Separaten Weißmodus aktivieren (RGBW-Controller)"
+          "isolated_controller": "Nur der Zielcontroller im Mesh ist eingeschaltet",
+          "white_mode": "Separaten Weißmodus aktivieren (RGBW-Controller)"
         }
       }
     },
@@ -79,7 +85,9 @@
       "unpaired": "Gerät im Werkszustand (\"unpaired\") – keinem Mesh zugeordnet, wird ignoriert.",
       "gatt_probe_complete": "GATT-Test abgeschlossen und Verbindung getrennt. Backend: {backend}; Dienste: {services}; Merkmale: {characteristics}. Details im Protokoll. Kein Gerät eingerichtet.",
       "gatt_cleanup_failed": "Trennung konnte nicht bestätigt werden. Keine Einrichtung. Bluetooth-Verbindung prüfen, bevor der Test wiederholt wird.",
-      "auth_probe_complete": "Mesh-Anmeldung akzeptiert. Verbindung getrennt. Backend: {backend}. Keine Leuchte eingerichtet oder gesteuert."
+      "auth_probe_complete": "Mesh-Anmeldung akzeptiert. Verbindung getrennt. Backend: {backend}. Keine Leuchte eingerichtet oder gesteuert.",
+      "legacy_configured": "Dieses Gerät ist noch in awox_ble eingerichtet. Entferne den alten Eintrag gemäß der Migrationsanleitung.",
+      "unsupported_profile": "Das Gerät entspricht keinem unterstützten Telink-Profil."
     }
   }
 }

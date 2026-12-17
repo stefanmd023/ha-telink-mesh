@@ -5,7 +5,7 @@
 From clean checkout on Python 3.13:
 
 ```sh
-python -m pip install cryptography pytest
+python -m pip install cryptography pytest voluptuous
 python -m pytest -v tests
 ```
 
@@ -31,3 +31,7 @@ This matches existing CI. Current tests validate pair/session vectors, command p
 ## Marketplace revision testing
 
 Install or update to the reviewed Git revision using Marketplace (formerly HACS). A release tag or manifest version bump is not required for revision-based testing. Record the exact commit installed alongside the test results. Use the known-good previous revision for rollback, subject to config-entry compatibility, then restart Core. See [installation and rollback instructions](../README.md#installation-and-initial-diagnostic).
+
+## Final build
+
+Use the [pre-release checklist](PRE_RELEASE.md) and [migration guide](MIGRATION.md). Offline packaging, discovery, legacy duplicate, config-flow stubs and lifecycle tests supplement protocol vectors. They do not execute HA Core or real BLE. Confirm the final package installs under telink_mesh and only one connection is opened per controller. AwoX hardware regressions remain pending if no device is available.

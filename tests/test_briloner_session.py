@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 pkg = ModuleType("_briloner_session_tests")
-pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/awox_ble")]
+pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/telink_mesh")]
 sys.modules[pkg.__name__] = pkg
 s = importlib.import_module("_briloner_session_tests.briloner_session")
 p = importlib.import_module("_briloner_session_tests.briloner")
@@ -178,4 +178,35 @@ def test_cleanup_failure():
         assert not link.connected
         with pytest.raises(g.ProbeCleanupError):
             await link.open(lambda callback: client)
+    asyncio.run(scenario())
+
+
+def test_failed_cleanup_retains_client_and_allows_explicit_retry():
+    async def scenario():
+        client = Client()
+        link = session()
+        await link.open(lambda callback: client)
+        client.disconnect.side_effect = RuntimeError("fail")
+        with pytest.raises(g.ProbeCleanupError):
+            await link.close()
+        assert link.client is client and not link.connected
+        client.disconnect.side_effect = client._disconnect
+        await link.close()
+        assert link.client is None and not client.is_connected
+        await link.open(lambda callback: client)
+        await link.close()
+    asyncio.run(scenario())
+
+
+def test_intentional_disconnect_ignores_callback():
+    async def scenario():
+        client = Client()
+        link = session()
+        await link.open(lambda callback: client)
+        async def close():
+            client.is_connected = False
+            link.disconnected(client)
+        client.disconnect.side_effect = close
+        await link.close()
+        link._on_disconnect.assert_not_called()
     asyncio.run(scenario())

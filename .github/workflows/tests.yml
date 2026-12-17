@@ -13,5 +13,6 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: pip install cryptography pytest
+      - run: pip install cryptography pytest voluptuous
+      - run: python -m compileall -q custom_components/telink_mesh
       - run: pytest -v tests

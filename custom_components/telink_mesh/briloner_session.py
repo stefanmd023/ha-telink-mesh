@@ -46,6 +46,7 @@ class BrilonerSession:
         self._detail_event = asyncio.Event()
         self._pending_detail = False
         self._close_failed = False
+        self._closing = False
         self.rejected_packets = 0
 
     @property
@@ -54,7 +55,7 @@ class BrilonerSession:
                     and len(self._candidates) == 1 and self.mesh_id in self._candidates)
 
     def disconnected(self, client: Any) -> None:
-        if client is not self.client:
+        if client is not self.client or self._closing:
             return
         self._key = None
         self.mesh_id = None
@@ -186,7 +187,8 @@ class BrilonerSession:
             self._pending_detail = False
 
     async def close(self) -> None:
-        client, self.client = self.client, None
+        client = self.client
+        self._closing = True
         self._key = None
         self.mesh_id = None
         self.online = None
@@ -194,6 +196,7 @@ class BrilonerSession:
         self._candidates.clear()
         self.notify_mode = "none"
         if client is None:
+            self._closing = False
             return
         try:
             async with asyncio.timeout(10):
@@ -201,7 +204,12 @@ class BrilonerSession:
                 if client.is_connected:
                     raise ProbeCleanupError("Client still connected")
         except BaseException as err:
+            # Keep the client reference until explicit cleanup succeeds.
             self._close_failed = True
             raise ProbeCleanupError("Disconnection could not be confirmed") from err
+        else:
+            self.client = None
+            self._close_failed = False
         finally:
+            self._closing = False
             self._on_update()

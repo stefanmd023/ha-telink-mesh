@@ -2,7 +2,7 @@
 
 Reference: TelinkPP revision d238fdfdbbcbe3af82b227508b103f1ae9e0a2c6,
 telink_light.h/.cxx and telink_mesh.h/.cxx (GPL-3.0; no code imported).
-All command layouts require physical validation on the target RGBW controller.
+RGB, white, brightness and power validated on the target RGBW controller.
 """
 from __future__ import annotations
 

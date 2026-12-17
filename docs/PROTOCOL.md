@@ -26,3 +26,7 @@ Protocol facts independently implemented from [TelinkPP revision d238fdf](https:
 ## Briloner detail report correction (Android app 1.84)
 
 Direct inspection of the supplied Briloner Control APK DEX code (BLELight.queryDeviceInfo, BLELight.parse, TelinkLightService.onNotify, LightAdapter.onNotification) establishes the app issues EA with parameter 10 and uses EB subtype 0 (last parameter byte 0) for device state. Parameters start at full packet offset 10: type/power, brightness, R, G, B, Y, W, mode. The former DB colour layout was not verified and is no longer used for detailed state. RGB and white commands are separately constructed by the app; the owner's mixed-channel command was ignored. The HA profile uses separate RGB and WHITE modes, with full W and master dimmer for white. Mapping and feedback from the revised query need hardware retest. No APK code or private credentials included.
+
+## Final validation
+
+The owner confirmed the revised EA/EB query and RGB/WHITE modes physically. The controller does not accept mixed RGB and white; full W with master dimmer works. Two-second coalesced refresh returns settled details on the tested device. The public Briloner Control 1.84 application defaults are used as editable suggestions. Do not generalize to other devices. Final AwoX hardening rejects invalid checksums, wrong vendor and non-individual destinations; read-only status discovery may still broadcast, never lighting commands.

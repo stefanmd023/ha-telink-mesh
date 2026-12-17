@@ -7,7 +7,7 @@ from types import ModuleType
 import pytest
 
 pkg = ModuleType("_briloner_tests")
-pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/awox_ble")]
+pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components/telink_mesh")]
 sys.modules[pkg.__name__] = pkg
 p = importlib.import_module("_briloner_tests.briloner")
 t = importlib.import_module("_briloner_tests.telink")

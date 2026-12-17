@@ -1,4 +1,4 @@
-"""AwoX / EGLO Connect (Telink mesh) lamps via Home Assistant Bluetooth / ESPHome proxies."""
+"""Legacy Telink Mesh lighting via Home Assistant Bluetooth."""
 
 from __future__ import annotations
 
@@ -7,11 +7,13 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError
 
 from .const import DOMAIN, CONF_KEEP_CONNECTED, CONF_MESH_ID, CONF_MESH_NAME, CONF_MESH_PASSWORD
 from .device import AwoxLamp
 from .briloner_device import BrilonerLamp
-from .const import CONF_PROFILE, PROFILE_BRILONER, CONF_EXPERIMENTAL_RGBW
+from .const import CONF_PROFILE, PROFILE_BRILONER, CONF_WHITE_MODE, LEGACY_DOMAIN
+from .discovery import has_legacy_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,15 +23,21 @@ type AwoxConfigEntry = ConfigEntry[AwoxLamp | BrilonerLamp]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AwoxConfigEntry) -> bool:
+    if has_legacy_entry(hass.config_entries.async_entries(LEGACY_DOMAIN), entry.data[CONF_ADDRESS]):
+        raise ConfigEntryError("Remove the old awox_ble entry for this device before setting up Telink Mesh")
     if entry.data.get(CONF_PROFILE) == PROFILE_BRILONER:
         lamp = BrilonerLamp(
             hass, entry.data[CONF_ADDRESS], entry.data[CONF_MESH_NAME],
             entry.data[CONF_MESH_PASSWORD], mesh_id=entry.data[CONF_MESH_ID],
-            rgbw=entry.data.get(CONF_EXPERIMENTAL_RGBW, False),
+            rgbw=entry.data.get(CONF_WHITE_MODE, False),
         )
         entry.runtime_data = lamp
-        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-        await lamp.async_start()
+        try:
+            await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+            await lamp.async_start()
+        except BaseException:
+            await lamp.async_stop()
+            raise
         return True
     keep = entry.data.get(CONF_KEEP_CONNECTED, True)
     pending = hass.data.get(DOMAIN, {}).get("pending", {})
@@ -57,11 +65,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: AwoxConfigEntry) -> bool
             )
 
     entry.async_on_unload(lamp.add_listener(_persist_mesh_id))
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await lamp.async_start()
+    try:
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await lamp.async_start()
+    except BaseException:
+        await lamp.async_stop()
+        raise
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AwoxConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     await entry.runtime_data.async_stop()
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    return True
