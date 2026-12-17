@@ -6,7 +6,8 @@
         "title": "Einrichtung oder Diagnose",
         "menu_options": {
           "awox": "AwoX-Leuchte einrichten",
-          "gatt_probe": "Nur GATT-Verbindung testen"
+          "gatt_probe": "Nur GATT-Verbindung testen",
+          "auth_probe": "Telink-Mesh-Anmeldung testen"
         }
       },
       "credentials": {
@@ -32,6 +33,15 @@
         "data": {
           "address": "Bluetooth-MAC-Adresse"
         }
+      },
+      "auth_probe": {
+        "title": "Telink-Mesh-Anmeldung testen",
+        "description": "Nur für ein Gerät mit Hersteller-ID 0x0211. Die Bluetooth-MAC-Adresse und bekannten Mesh-Zugangsdaten eingeben. Andere Apps vorher trennen. Ein Anmeldeversuch, keine Lichtbefehle oder Geräteeinrichtung.",
+        "data": {
+          "address": "Bluetooth-MAC-Adresse",
+          "mesh_name": "Mesh-Name",
+          "mesh_password": "Mesh-Passwort"
+        }
       }
     },
     "error": {
@@ -41,14 +51,19 @@
       "too_long": "Max. 16 Bytes.",
       "invalid_address": "Ungültige Bluetooth-MAC-Adresse.",
       "gatt_timeout": "Zeitüberschreitung beim GATT-Test.",
-      "gatt_failed": "GATT-Test fehlgeschlagen. Details im Protokoll."
+      "gatt_failed": "GATT-Test fehlgeschlagen. Details im Protokoll.",
+      "auth_credential_length": "1–16 UTF-8-Bytes ohne Nullzeichen erforderlich.",
+      "auth_profile_mismatch": "Das Gerät entspricht nicht dem erwarteten Telink-Profil.",
+      "auth_reply_invalid": "Unerwartete oder unvollständige Anmeldeantwort.",
+      "auth_failed": "Anmeldetest fehlgeschlagen. Details im Protokoll."
     },
     "abort": {
       "already_configured": "Diese Leuchte ist bereits eingerichtet.",
       "no_devices_found": "Keine AwoX-Connect-Leuchte über Home Assistant Bluetooth gefunden.",
       "unpaired": "Gerät im Werkszustand (\"unpaired\") – keinem Mesh zugeordnet, wird ignoriert.",
       "gatt_probe_complete": "GATT-Test abgeschlossen und Verbindung getrennt. Backend: {backend}; Dienste: {services}; Merkmale: {characteristics}. Details im Protokoll. Kein Gerät eingerichtet.",
-      "gatt_cleanup_failed": "Trennung konnte nicht bestätigt werden. Keine Einrichtung. Bluetooth-Verbindung prüfen, bevor der Test wiederholt wird."
+      "gatt_cleanup_failed": "Trennung konnte nicht bestätigt werden. Keine Einrichtung. Bluetooth-Verbindung prüfen, bevor der Test wiederholt wird.",
+      "auth_probe_complete": "Mesh-Anmeldung akzeptiert. Verbindung getrennt. Backend: {backend}. Keine Leuchte eingerichtet oder gesteuert."
     }
   }
 }
