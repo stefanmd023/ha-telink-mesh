@@ -6,6 +6,8 @@ Local control of **legacy Telink Bluetooth Mesh lighting** through Home Assistan
 
 This is an independent fork of [AwoX Connect (BLE Proxy)](https://github.com/cibkp89/awox_ble). It supports the existing AwoX/EGLO profile and adds the older Lidl LIVARNO / Briloner RGBW controller associated with Briloner Control. It is not Bluetooth SIG Mesh.
 
+NOTE: This is what serious hackers would call AI slop. I used AI to combine 3 existing projects (credits at the end), used AI to inspect all BT communications, used AI to decompile the APK and extract the default passwords. I was purely the architect leading a team of (AI) developers who did all the grunt work, in one evening, and now I have an old BT led strip which I can fully control from Home Assistant instead of building one from esp controllers. No regrets.
+
 ## Supported devices
 
 | Profile | Advertisement manufacturer ID | Light capabilities | Validation |
