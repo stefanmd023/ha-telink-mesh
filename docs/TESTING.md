@@ -30,8 +30,10 @@ This matches existing CI. Current tests validate pair/session vectors, command p
 
 ## Marketplace revision testing
 
-Install or update to the reviewed Git revision using Marketplace (formerly HACS). A release tag or manifest version bump is not required for revision-based testing. Record the exact commit installed alongside the test results. Use the known-good previous revision for rollback, subject to config-entry compatibility, then restart Core. See [installation and rollback instructions](../README.md#installation-and-initial-diagnostic).
+Install or update to the reviewed Git revision using Marketplace (formerly HACS). A release tag or manifest version bump is not required for revision-based testing. Record the exact commit installed alongside the test results. Use the known-good previous revision for rollback, subject to config-entry compatibility, then restart Core. See [installation and rollback instructions](../README.md#installation).
 
 ## Final build
 
 Use the [pre-release checklist](PRE_RELEASE.md) and [migration guide](MIGRATION.md). Offline packaging, discovery, legacy duplicate, config-flow stubs and lifecycle tests supplement protocol vectors. They do not execute HA Core or real BLE. Confirm the final package installs under telink_mesh and only one connection is opened per controller. AwoX hardware regressions remain pending if no device is available.
+
+PR #10 head `5bb9812a4419482718580e4335df6bbb2b2119f5` passed 111 offline tests and compileall; the PR workflow succeeded. On 2026-12-18 the owner reported the final Briloner build working on HA after migration. See [pre-release checklist](PRE_RELEASE.md) for the distinction between owner-reported validation and hardware coverage still unconfirmed.
