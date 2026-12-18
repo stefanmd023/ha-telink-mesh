@@ -1,6 +1,6 @@
 # Pre-release checklist
 
-No release, tag or manifest-version bump has been made. The first public release is intentionally withheld for owner approval.
+The owner approved the first official release (v1.0.0) on 2026-12-18. Publication and its exact tag are tracked on [GitHub Releases](https://github.com/stefanmd023/ha-telink-mesh/releases).
 
 ## Confirmed on the previous-domain build
 
@@ -27,6 +27,6 @@ On 2026-12-18 the owner reported that the final build and checks were complete a
 - [x] Confirm Marketplace name/icon, revision install/update, rollback instructions and logs.
 - [ ] AwoX hardware regression if hardware becomes available. The final AwoX changes have offline regression coverage, but no AwoX-specific hardware result has been supplied.
 - [x] Document known limitations and distinguish owner hardware confirmation from offline tests.
-- [ ] Obtain explicit owner approval for the first release, including acceptance of any outstanding hardware coverage limitations.
+- [x] Owner explicitly approved the first official release on 2026-12-18 after the outstanding AwoX hardware limitation was disclosed.
 
-Tests are not a substitute for runtime validation. Hardware coverage is limited to the reported Briloner setup. The owner has explicitly withheld the first official release; no version bump, tag or release is authorized yet.
+Tests are not a substitute for runtime validation. Hardware coverage is limited to the reported Briloner setup. Do not infer universal compatibility from these results. The AwoX hardware regression remains a follow-up, not a claim of validation.
