@@ -17,7 +17,7 @@ NOTE: This is what serious hackers would call AI slop. I used AI to combine 3 ex
 
 The validated Briloner controller has a single warm-white output; RGB and white are separate modes, not simultaneous RGBW mixing. White mode is optional at setup for RGBW controllers. Manufacturer ID alone is not proof of device compatibility: discovery is a candidate, and setup verifies the protocol, credentials and individual address.
 
-**Pre-release development:** the first official release has not been published. Install a reviewed Git revision from `main`. The owner confirmed the final Briloner build and clean migration working on 2026-12-18. See the [pre-release checklist](docs/PRE_RELEASE.md) for validation scope.
+**First official version: v1.0.0.** See [GitHub Releases](https://github.com/stefanmd023/ha-telink-mesh/releases) and [changelog](CHANGELOG.md). The owner confirmed the final Briloner build and clean migration working on 2026-12-18. See the [validation record](docs/PRE_RELEASE.md) for validation scope.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ The validated Briloner controller has a single warm-white output; RGB and white 
 Marketplace (formerly HACS) supports installing by Git revision; a tagged release is not required.
 
 1. Add `https://github.com/stefanmd023/ha-telink-mesh` as a custom repository, category **Integration**.
-2. Open **Telink Mesh** and install a reviewed revision of `main` (or a specific commit).
+2. Open **Telink Mesh** and install the latest official release (v1.0.0 or later). For development or rollback, select a reviewed Git revision instead.
 3. Restart Home Assistant Core.
 
 **Existing `awox_ble` installations:** the internal integration domain is now `telink_mesh`. Do not update across the rename without following the [migration guide](docs/MIGRATION.md). The old and new domains cannot migrate config entries automatically; back up first and use the explicit clean migration. No simultaneous connection to the same device from both integrations.
@@ -84,7 +84,7 @@ Redact Bluetooth/proxy addresses, mesh names, passwords, packet captures and any
 
 ## Updates and rollback
 
-Use Marketplace to check for and install reviewed Git revisions, even if the manifest version has not changed. Record the exact revision in issue reports. Restart Core after Python changes. To roll back within the same domain, reinstall the known-good revision. For rollback across the domain rename, follow the [migration guide](docs/MIGRATION.md) and restore the pre-migration backup rather than editing internal HA storage.
+Use Marketplace to install official releases or reviewed Git revisions (including when the development manifest version has not changed). Record the exact revision in issue reports. Restart Core after Python changes. To roll back within the same domain, reinstall the known-good revision. For rollback across the domain rename, follow the [migration guide](docs/MIGRATION.md) and restore the pre-migration backup rather than editing internal HA storage.
 
 ## Limitations
 

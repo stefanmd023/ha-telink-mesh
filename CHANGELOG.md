@@ -1,42 +1,27 @@
 # Changelog
 
-## Unreleased — Pre-release finalization
+## 1.0.0 — 2026-12-18
 
-- Rename the single installable domain to `telink_mesh`; provide a documented clean migration and duplicate legacy-entry guard. No automatic registry rewrites or release tag.
-- Discover both vendor profiles, add Briloner candidate selection and editable public application defaults, keep separate white mode optional. Remove experimental user-facing labels for the validated profile.
-- Harden AwoX packet validation, directed lighting destinations, pairing replies, stale callbacks and connection cleanup; retain golden vectors and profile defaults. Harden Briloner disconnect handling and pending refresh invalidation.
-- Record physical RGB, white, native UI and settled state tests; document current capabilities, limitations, Marketplace installation and final validation checklist.
+First official release of Telink Mesh for Home Assistant, an independent MIT-licensed fork of AwoX Connect (BLE Proxy).
 
+### New functionality
 
-## Unreleased — Briloner transition-aware feedback
+- Support legacy Briloner / Lidl LIVARNO RGBW controllers (manufacturer ID `0x0211`): on/off, brightness, RGB and an optional dedicated white mode using Home Assistant's native W control.
+- Preserve the inherited AwoX / EGLO Connect profile (manufacturer ID `0x0160`), with offline protocol and safety regression coverage.
+- Automatic discovery and manual profile/device selection, with editable Briloner application defaults, read-only transport and authentication diagnostics, and individual address validation.
+- Active GATT through Home Assistant Bluetooth, including the raw ESPHome-compatible notification path tested on the owner's Echo Show proxy.
+- Correct EA/EB detailed Briloner state feedback; coalesced two-second post-command query avoids intermediate transition values, without periodic polling.
+- Stronger packet, checksum, vendor, address and pairing validation; safer reconnects, cancellation, unload and connection cleanup.
 
-- Physical tests confirm correct final white and RGB detail decoding; immediate reads during device-side fades report intermediate channel values.
-- Debounce a single directed detail read two seconds after the final lighting write. Keep online status notifications active, retain last reported colour until fresh detail arrives, expose `refresh_pending`, and invalidate queued reads on disconnect/unload or new commands. No periodic polling or automatic lighting-command resend. The initial settling interval needs hardware confirmation.
+### Installation and migration
 
+- Install Telink Mesh from Marketplace (formerly HACS) as a custom Integration repository, selecting the `v1.0.0` release. Reviewed Git revisions remain available for testing and rollback.
+- Requires Home Assistant 2026.10 or later.
+- The integration domain is now `telink_mesh`; old `awox_ble` installations require a one-time clean migration. Follow [the migration guide](docs/MIGRATION.md) before upgrading. No automatic registry rewrites or controller resets.
 
-## Unreleased — Briloner white mode and status correction
+### Validation and limitations
 
-- Record successful physical power, RGB, dimmer, white-only and recovery tests. Mixed RGB and white was ignored by target firmware.
-- Query detailed device state using EA/EB subtype 0 and decode fields using the Android app's observed layout.
-- Expose separate RGB and fixed white modes on previously opted-in entries, using the master dimmer for white. Preserve entity ID and config entry; no migration or factory reset. Retest revised feedback and mode switching on hardware.
-
-
-## Unreleased — Combined Gates 3–6 (experimental)
-
-- Record successful Briloner login and add a separate manual Briloner light profile, validated notifications, individual addressing, directed power and brightness/color commands, and opt-in experimental RGBW.
-- Add reconnect/unload handling and profile-specific state feedback. Hardware acceptance remains pending; retain the existing domain and AwoX defaults.
-- Update GitHub Actions to Node 24-based action versions.
-
-
-## Unreleased — Gate 2
-
-- Add an explicit legacy Telink authentication-only diagnostic for manufacturer ID 0x0211.
-- Validate credential lengths, pairing characteristic and reply framing; discard session material and disconnect without lighting or status commands.
-- Record successful Gate 1 active GATT transport through the owner's Echo Show 5 proxy.
-- Add offline authentication tests and local test instructions. No automatic discovery or lighting support for Lidl yet.
-
-## Gate 1
-
-- Add opt-in, read-only GATT metadata diagnostic via Home Assistant Bluetooth, using a manually entered MAC.
-- Add offline fake-client tests for successful enumeration, unavailable target, validation, timeout, cancellation, failure and disconnect handling.
-- Preserve upstream AwoX domain, discovery, mesh authentication and light control. Lidl control remains unsupported.
+- 111 offline tests and compileall passed for the final feature build; the owner confirmed the final Briloner build and HA/Marketplace migration working on 2026-12-18.
+- The final AwoX profile modifications have offline regression coverage only; real-hardware regression testing remains outstanding.
+- RGB and dedicated white are separate modes, not simultaneous RGBW mixing. Not Bluetooth SIG Mesh. No OTA, provisioning, groups, effects, mesh resets, or support guarantee for other hardware variants. Each connected controller uses one active Bluetooth proxy connection slot.
+- See [README](README.md), [validation record](docs/PRE_RELEASE.md), [hardware notes](docs/HARDWARE.md) and [protocol notes](docs/PROTOCOL.md) for scope and known limitations.
