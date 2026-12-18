@@ -23,4 +23,4 @@ The new integration refuses setup for an address still configured under `awox_bl
 
 Restore the full pre-migration HA backup for the best chance of preserving previous config entries, device IDs, entity IDs and metadata. Otherwise remove the new entry/package, reinstall the old revision above via Marketplace and restart Core, then reconfigure and restore references manually. No factory reset or provisioning of the controller is needed.
 
-This is a documented migration procedure, not a runtime-tested automatic migration. The final Marketplace folder switch must be confirmed on the owner's HA instance before a tagged release.
+This is a clean migration procedure, not an automatic migration. On 2026-12-18 the owner confirmed the final build and migration working on their Briloner HA installation; this is not a guarantee of migration behavior on every system.

@@ -12,12 +12,12 @@ NOTE: This is what serious hackers would call AI slop. I used AI to combine 3 ex
 
 | Profile | Advertisement manufacturer ID | Light capabilities | Validation |
 | --- | --- | --- | --- |
-| Briloner / LIVARNO | `0x0211` | On/off, brightness, RGB, optional dedicated white mode | Older RGBW controller physically tested through an Echo Show Bluetooth proxy |
+| Briloner / LIVARNO | `0x0211` | On/off, brightness, RGB, optional dedicated white mode | Older RGBW controller physically tested through an Echo Show Bluetooth proxy; final build confirmed working by owner |
 | AwoX / EGLO Connect | `0x0160` | On/off, brightness, RGB, colour temperature | Inherited from upstream; offline protocol regressions tested; final fork hardware regression pending |
 
 The validated Briloner controller has a single warm-white output; RGB and white are separate modes, not simultaneous RGBW mixing. White mode is optional at setup for RGBW controllers. Manufacturer ID alone is not proof of device compatibility: discovery is a candidate, and setup verifies the protocol, credentials and individual address.
 
-**Pre-release development:** the first official release has not been published. Install a reviewed Git revision from `main`. Physical results for the Briloner controller were obtained before the final domain rename; final packaging and clean-migration smoke tests remain required.
+**Pre-release development:** the first official release has not been published. Install a reviewed Git revision from `main`. The owner confirmed the final Briloner build and clean migration working on 2026-12-18. See the [pre-release checklist](docs/PRE_RELEASE.md) for validation scope.
 
 ## Requirements
 
@@ -92,7 +92,7 @@ Use Marketplace to check for and install reviewed Git revisions, even if the man
 - No OTA, provisioning, mesh resets, groups, scenes/effects, music modes or simultaneous RGB/white mixing.
 - Other devices with matching manufacturer IDs are not necessarily compatible.
 - One active connection slot per connected controller; do not assume many lamps on one shared mesh are supported.
-- Physical compatibility of final AwoX changes, additional hardware variants, local adapters and final Marketplace migration remains to be verified.
+- Physical compatibility of final AwoX changes, additional hardware variants and local adapters remains to be verified. Final Briloner migration and operation are owner-confirmed on the tested setup.
 
 ## Development and testing
 

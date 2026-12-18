@@ -1,6 +1,6 @@
 # First target — Lidl / Briloner RGBW
 
-Evidence provided by owner via controller label and Android nRF Connect screenshots during December 2026. Physical testing not yet performed through HA.
+Evidence provided by owner via controller label and Android nRF Connect screenshots during December 2026. Initial observations were collected before physical testing through HA; subsequent validation is recorded below.
 
 | Item | Observed/reported |
 | --- | --- |
@@ -23,4 +23,6 @@ Actual MAC and original screenshots intentionally omitted because the fork is pu
 
 Owner environment: HA native Bluetooth with Echo-based proxies; no new gateway planned. Active GATT support and backend identity must be demonstrated. Close Android BLE app and disconnect nRF Connect before testing; leave controller provisioned.
 
-2026-12-17 follow-up: owner reports active GATT transport via Echo Show 5 proxy. HA returned ESPHomeClient, 3 services, 10 characteristics and confirmed disconnection. Full 1911–1914 characteristic identities and absence of 2902 on 1911 confirmed by HA; see [Gate 1 results](GATE_1.md). No credentials or lighting commands tested yet.
+2026-12-17 follow-up: owner reports active GATT transport via Echo Show 5 proxy. HA returned ESPHomeClient, 3 services, 10 characteristics and confirmed disconnection. Full 1911–1914 characteristic identities and absence of 2902 on 1911 confirmed by HA; see [Gate 1 results](GATE_1.md). No credentials or lighting commands had been tested at that gate.
+
+2026-12-18 final follow-up: the owner confirms the final `telink_mesh` integration working with the tested Briloner controller. The previous hardware sessions verified directed power, brightness, RGB, separate white mode using the native HA W control, and settled detail feedback. See [pre-release validation](PRE_RELEASE.md) for scope. No final AwoX hardware result has been provided.
