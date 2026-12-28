@@ -114,4 +114,4 @@ AwoX, EGLO, Lidl, LIVARNO and Briloner are trademarks of their respective owners
 
 ## License
 
-[MIT](LICENSE)
+Upstream and third-party material remains under [MIT](LICENSE). Original fork-specific additions and modifications owned by Stefan MD are distributed under [MIT + No Claude (MITNC-1.0)](LICENSE-MITNC), subject to its scope notice. Previously granted licenses remain unaffected.
